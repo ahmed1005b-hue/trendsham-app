@@ -127,6 +127,18 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
               const SizedBox(width: 6),
               Expanded(child: AppText(p.deliveryModeLabel ?? '')),
             ]),
+            // مبلغ طرد هذا المتجر وحده، لا الطلب كله
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(children: [
+                const AppText('قيمة طردك',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                const Spacer(),
+                AppText(_price(p.total),
+                    key: const ValueKey('parcel-total'),
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+              ]),
+            ),
             if (p.sellerDelivers && p.codAmount > 0)
               Container(
                 key: const ValueKey('parcel-cod'),
@@ -262,6 +274,14 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
               label: const AppText('طباعة ملصق الشحنة'),
             ),
           const SizedBox(height: 8),
+          if ((p.platformDeliversNote ?? '').isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: AppText(p.platformDeliversNote!,
+                  key: const ValueKey('platform-delivers-note'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.muted)),
+            ),
           if (p.nextStatuses.isEmpty)
             const AppText('لا توجد خطوة تالية لطردك.',
                 textAlign: TextAlign.center,

@@ -36,26 +36,11 @@ Future<void> printParcelLabel(BuildContext context, SellerService service,
 /// يعيد true إذا تغيّرت الحالة.
 Future<bool> changeParcelStatus(BuildContext context, SellerService service,
     int orderId, String newStatus) async {
-  // الإلغاء نهائي ويُبلَّغ به العميل: نطلب تأكيداً حتى لا يحدث بلمسة خاطئة
+  // الإلغاء نهائي ويُبلَّغ به العميل: تأكيد وسبب مكتوب يصله (نفس الموقع)
+  String? reason;
   if (newStatus == 'cancelled') {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const AppText('إلغاء الطلب؟'),
-        content: const AppText(
-            'الإلغاء نهائي ولا يمكن التراجع عنه، وسيُبلَّغ العميل بذلك.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const AppText('تراجع')),
-          FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const AppText('نعم، ألغِ الطلب')),
-        ],
-      ),
-    );
-    if (ok != true) return false;
+    reason = await askCancelReason(context);
+    if (reason == null) return false;
   }
   // عند الشحن: رقم التتبع من شركة الشحن (اختياري) ليتابع العميل طرده
   String? tracking;
@@ -89,7 +74,7 @@ Future<bool> changeParcelStatus(BuildContext context, SellerService service,
   }
   try {
     await service.updateOrderStatus(orderId, newStatus,
-        trackingNumber: tracking);
+        trackingNumber: tracking, reason: reason);
     if (context.mounted) _snack(context, 'تم تحديث حالة الطلب بنجاح');
     return true;
   } on ApiException catch (e) {
@@ -98,4 +83,78 @@ Future<bool> changeParcelStatus(BuildContext context, SellerService service,
     if (context.mounted) _snack(context, 'تعذّر تحديث حالة الطلب');
   }
   return false;
+}
+
+/// يطلب سبب إلغاء الطرد (إلزامي، يصل للزبون). يعيد null إن تراجع البائع.
+Future<String?> askCancelReason(BuildContext context) => showDialog<String>(
+    context: context, builder: (_) => const _CancelReasonDialog());
+
+class _CancelReasonDialog extends StatefulWidget {
+  const _CancelReasonDialog();
+
+  @override
+  State<_CancelReasonDialog> createState() => _CancelReasonDialogState();
+}
+
+class _CancelReasonDialogState extends State<_CancelReasonDialog> {
+  final _reason = TextEditingController();
+  bool _missing = false;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  void _confirm() {
+    final text = _reason.text.trim();
+    if (text.isEmpty) {
+      setState(() => _missing = true);
+      return;
+    }
+    Navigator.pop(context, text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const AppText('إلغاء طردك؟'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const AppText(
+                'الإلغاء نهائي ولا يمكن التراجع عنه، وسيُبلَّغ العميل بذلك.'),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('cancel-reason'),
+              controller: _reason,
+              maxLength: 500,
+              minLines: 2,
+              maxLines: 4,
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                labelText: context.tr('سبب الإلغاء (يصل للزبون)'),
+                errorText: _missing
+                    ? context.tr('اكتب سبب الإلغاء حتى يعرفه الزبون.')
+                    : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const AppText('تراجع')),
+        FilledButton(
+          key: const ValueKey('cancel-confirm'),
+          style: FilledButton.styleFrom(backgroundColor: Colors.red),
+          onPressed: _confirm,
+          child: const AppText('نعم، ألغِ الطرد'),
+        ),
+      ],
+    );
+  }
 }

@@ -2167,5 +2167,19 @@
   "سجّل الرفض": "Record refusal",
   "سُجّل رفض الاستلام.": "The refused delivery was recorded.",
   "رفض الزبون الاستلام": "The customer refused delivery",
-  "السجل الزمني للطلب": "Order timeline"
+  "السجل الزمني للطلب": "Order timeline",
+  "كل الطلبات": "All orders",
+  "مشحونة": "Shipped",
+  "ملغاة": "Cancelled",
+  "رقم الطلب، اسم الزبون أو هاتفه": "Order number, customer name or phone",
+  "لا توجد طلبات تطابق البحث": "No orders match your search",
+  "و:n غيرها": "and :n more",
+  "طردك": "Your parcel",
+  "متأخر": "Late",
+  "قيمة طردك": "Your parcel value",
+  "إلغاء طردك؟": "Cancel your parcel?",
+  "سبب الإلغاء (يصل للزبون)": "Cancellation reason (sent to the customer)",
+  "اكتب سبب الإلغاء حتى يعرفه الزبون.": "Write the cancellation reason so the customer knows.",
+  "نعم، ألغِ الطرد": "Yes, cancel the parcel",
+  "طرد شركة الشحن يسجّل تسليمه فريق المنصة بعد تأكيد المندوب.": "For a courier parcel, the platform team records delivery once the courier confirms it."
 }

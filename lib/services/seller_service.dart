@@ -402,18 +402,30 @@ class SellerService {
         .toList();
   }
 
-  Future<List<OrderItem>> orders() async {
-    final rawData = await _api.get('/seller/orders');
-    final List list = (rawData is Map && rawData['data'] is List)
-        ? rawData['data']
-        : (rawData is List
-            ? rawData
-            : (rawData is Map && rawData['orders'] is List
-                ? rawData['orders']
-                : []));
-    return list
-        .map((i) => OrderItem.fromJson(Map<String, dynamic>.from(i)))
-        .toList();
+  /// طلبات المتجر: صف لكل طرد بحالته هو، مع البحث والأقسام (نفس الموقع).
+  /// view: all | new | processing | late | shipped | delivered | cancelled
+  Future<SellerOrdersPage> orders({String? query, String? view}) async {
+    final rawData = await _api.get('/seller/orders', query: {
+      if (query != null && query.isNotEmpty) 'q': query,
+      if (view != null && view != 'all') 'view': view,
+    });
+    final list = rawData is Map && rawData['data'] is List
+        ? rawData['data'] as List
+        : const [];
+    final meta = rawData is Map && rawData['meta'] is Map
+        ? Map<String, dynamic>.from(rawData['meta'])
+        : const <String, dynamic>{};
+    final counts = meta['counts'] is Map
+        ? (meta['counts'] as Map).map(
+            (k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0))
+        : const <String, int>{};
+    return SellerOrdersPage(
+      rows: list
+          .whereType<Map>()
+          .map((r) => SellerOrderRow.fromJson(Map<String, dynamic>.from(r)))
+          .toList(),
+      counts: counts,
+    );
   }
 
   /// مؤشرات الأداء لفترة (7 أو 14 أو 30 أو 90 يوماً) — نفس صفحة الإحصائيات في الموقع
@@ -440,11 +452,12 @@ class SellerService {
       _api.getBytes('/seller/orders/$orderId/label');
 
   Future<void> updateOrderStatus(int orderId, String status,
-      {String? trackingNumber}) async {
+      {String? trackingNumber, String? reason}) async {
     await _api.put('/seller/orders/$orderId/status', body: {
       'status': status,
       if (trackingNumber != null && trackingNumber.isNotEmpty)
         'tracking_number': trackingNumber,
+      if (reason != null && reason.isNotEmpty) 'reason': reason,
     });
   }
 

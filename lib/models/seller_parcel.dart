@@ -13,6 +13,8 @@ class SellerParcel {
     this.isShared = false,
     this.nextStatuses = const [],
     this.canPrintLabel = false,
+    this.total = 0,
+    this.platformDeliversNote,
   });
 
   final String status;
@@ -34,6 +36,12 @@ class SellerParcel {
   final List<String> nextStatuses;
   final bool canPrintLabel;
 
+  /// قيمة طرد البائع وحده: منتجاته بعد الخصم + أجرة شحن طرده (بالليرة)
+  final double total;
+
+  /// طرد شركة الشحن بعد شحنه: التسليم يسجّله فريق المنصة
+  final String? platformDeliversNote;
+
   bool get isPickup => deliveryMode == 'pickup';
 
   factory SellerParcel.fromJson(Map<String, dynamic> json) => SellerParcel(
@@ -51,5 +59,80 @@ class SellerParcel {
             .map((s) => s.toString())
             .toList(),
         canPrintLabel: json['can_print_label'] == true,
+        total: (json['total'] as num?)?.toDouble() ?? 0,
+        platformDeliversNote: json['platform_delivers_note']?.toString(),
       );
+}
+
+/// صف في قائمة طلبات البائع: طرد متجره في طلب واحد، بحالة طرده هو (نفس قائمة الموقع).
+class SellerOrderRow {
+  const SellerOrderRow({
+    required this.parcelId,
+    required this.orderId,
+    required this.orderNumber,
+    required this.parcelStatus,
+    this.parcelStatusLabel,
+    this.customerName = '',
+    this.createdAt,
+    this.trackingNumber,
+    this.total = 0,
+    this.itemsCount = 0,
+    this.items = const [],
+    this.image,
+    this.isLate = false,
+    this.nextStatuses = const [],
+    this.canPrintLabel = false,
+  });
+
+  final int parcelId;
+  final int orderId;
+  final String orderNumber;
+  final String parcelStatus;
+  final String? parcelStatusLabel;
+  final String customerName;
+  final DateTime? createdAt;
+  final String? trackingNumber;
+  final double total;
+  final int itemsCount;
+
+  /// منتجات المتجر في الطلب: (الاسم، الكمية)
+  final List<({String name, int quantity})> items;
+  final String? image;
+  final bool isLate;
+  final List<String> nextStatuses;
+  final bool canPrintLabel;
+
+  factory SellerOrderRow.fromJson(Map<String, dynamic> json) => SellerOrderRow(
+        parcelId: (json['id'] as num?)?.toInt() ?? 0,
+        orderId: (json['order_id'] as num?)?.toInt() ?? 0,
+        orderNumber: json['order_number']?.toString() ?? '',
+        parcelStatus: json['parcel_status']?.toString() ?? 'pending',
+        parcelStatusLabel: json['parcel_status_label']?.toString(),
+        customerName: json['customer_name']?.toString() ?? '',
+        createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+        trackingNumber: json['tracking_number']?.toString(),
+        total: (json['total'] as num?)?.toDouble() ?? 0,
+        itemsCount: (json['items_count'] as num?)?.toInt() ?? 0,
+        items: (json['items'] as List? ?? const [])
+            .whereType<Map>()
+            .map((i) => (
+                  name: i['product_name']?.toString() ?? '',
+                  quantity: (i['quantity'] as num?)?.toInt() ?? 1,
+                ))
+            .toList(),
+        image: json['image']?.toString(),
+        isLate: json['is_late'] == true,
+        nextStatuses: (json['next_statuses'] as List? ?? const [])
+            .map((s) => s.toString())
+            .toList(),
+        canPrintLabel: json['can_print_label'] == true,
+      );
+}
+
+/// صفحة من قائمة طلبات البائع مع عدد الطرود في كل قسم.
+class SellerOrdersPage {
+  const SellerOrdersPage({required this.rows, this.counts = const {}});
+
+  final List<SellerOrderRow> rows;
+  final Map<String, int> counts;
 }

@@ -2167,5 +2167,19 @@
   "سجّل الرفض": "Reddi kaydet",
   "سُجّل رفض الاستلام.": "Teslim reddi kaydedildi.",
   "رفض الزبون الاستلام": "Müşteri teslim almayı reddetti",
-  "السجل الزمني للطلب": "Sipariş zaman çizelgesi"
+  "السجل الزمني للطلب": "Sipariş zaman çizelgesi",
+  "كل الطلبات": "Tüm siparişler",
+  "مشحونة": "Gönderilen",
+  "ملغاة": "İptal edilen",
+  "رقم الطلب، اسم الزبون أو هاتفه": "Sipariş numarası, müşteri adı veya telefonu",
+  "لا توجد طلبات تطابق البحث": "Aramanızla eşleşen sipariş yok",
+  "و:n غيرها": "ve :n tane daha",
+  "طردك": "Paketiniz",
+  "متأخر": "Gecikmiş",
+  "قيمة طردك": "Paketinizin tutarı",
+  "إلغاء طردك؟": "Paketiniz iptal edilsin mi?",
+  "سبب الإلغاء (يصل للزبون)": "İptal nedeni (müşteriye iletilir)",
+  "اكتب سبب الإلغاء حتى يعرفه الزبون.": "Müşterinin bilmesi için iptal nedenini yazın.",
+  "نعم، ألغِ الطرد": "Evet, paketi iptal et",
+  "طرد شركة الشحن يسجّل تسليمه فريق المنصة بعد تأكيد المندوب.": "Kargo firması paketinin teslimini, kurye onayladıktan sonra platform ekibi kaydeder."
 }
