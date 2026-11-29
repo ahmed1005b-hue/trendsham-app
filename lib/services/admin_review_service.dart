@@ -189,6 +189,28 @@ class AdminReviewService {
     return data['message']?.toString() ?? '';
   }
 
+  // ===== دفعات تحتاج استرجاعاً =====
+  Future<PaymentRefundsPage> paymentRefunds() async {
+    final data = _map(await _api.get('/admin/payments/refunds'));
+    return PaymentRefundsPage(
+      (data['data'] as List? ?? const [])
+          .whereType<Map>()
+          .map((m) => PaymentToRefund.fromJson(Map<String, dynamic>.from(m)))
+          .toList(),
+      data['methods'] is Map
+          ? (data['methods'] as Map)
+              .map((k, v) => MapEntry(k.toString(), v.toString()))
+          : const {},
+    );
+  }
+
+  Future<String> markPaymentRefunded(int paymentId, String method,
+      {String? note}) async {
+    final data = _map(await _api.post('/admin/payments/$paymentId/refunded',
+        body: {'method': method, if ((note ?? '').isNotEmpty) 'note': note}));
+    return data['message']?.toString() ?? '';
+  }
+
   // ===== المرتجعات =====
   Future<AdminReturnsPage> returns({String tab = 'escalated'}) async {
     final data =
@@ -259,4 +281,51 @@ class AdminReviewService {
         body: {if (reason != null) 'reason': reason}));
     return data['message']?.toString() ?? '';
   }
+}
+
+/// دفعة قبضها البنك ولا تخص طلباً مدفوعاً، تنتظر أن يردّها المدير للزبون.
+class PaymentToRefund {
+  const PaymentToRefund({
+    required this.id,
+    required this.amount,
+    required this.reason,
+    this.transactionId,
+    this.paidAt,
+    this.orderId,
+    this.orderNumber,
+    this.customerName,
+    this.customerPhone,
+  });
+
+  final int id;
+  final double amount;
+  final String reason;
+  final String? transactionId;
+  final DateTime? paidAt;
+  final int? orderId;
+  final String? orderNumber;
+  final String? customerName;
+  final String? customerPhone;
+
+  factory PaymentToRefund.fromJson(Map<String, dynamic> json) =>
+      PaymentToRefund(
+        id: (json['id'] as num?)?.toInt() ?? 0,
+        amount: (json['amount'] as num?)?.toDouble() ?? 0,
+        reason: json['reason']?.toString() ?? '',
+        transactionId: json['gateway_txn_id']?.toString(),
+        paidAt: DateTime.tryParse(json['paid_at']?.toString() ?? ''),
+        orderId: (json['order_id'] as num?)?.toInt(),
+        orderNumber: json['order_number']?.toString(),
+        customerName: json['customer_name']?.toString(),
+        customerPhone: json['customer_phone']?.toString(),
+      );
+}
+
+class PaymentRefundsPage {
+  const PaymentRefundsPage(this.payments, this.methods);
+
+  final List<PaymentToRefund> payments;
+
+  /// طريقة الرد ← اسمها (card | bank_transfer | cash)
+  final Map<String, String> methods;
 }

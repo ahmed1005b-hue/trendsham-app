@@ -2186,5 +2186,12 @@
   "استلمه من:": "Collect it from:",
   "الزبون لم يحضر للاستلام": "Customer did not come to collect",
   "الزبون لم يحضر لاستلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، ويُمنع الزبون من الدفع عند الاستلام شهراً.": "The customer did not come to collect your parcel? The parcel will be cancelled, its quantities return to stock, and the customer cannot pay on delivery for a month.",
-  "الزبون رفض استلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، وتُضاف أجرة التوصيل لمحفظتك ديناً على الزبون.": "The customer refused your parcel? The parcel will be cancelled, its quantities return to stock, and the delivery fee is added to your wallet as a debt on the customer."
+  "الزبون رفض استلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، وتُضاف أجرة التوصيل لمحفظتك ديناً على الزبون.": "The customer refused your parcel? The parcel will be cancelled, its quantities return to stock, and the delivery fee is added to your wallet as a debt on the customer.",
+  "دفعات تحتاج استرجاعاً": "Payments to refund",
+  "تعذّر تحميل الدفعات.": "Could not load the payments.",
+  "لا توجد دفعات تحتاج استرجاعاً.": "No payments need a refund.",
+  "سجّل الاسترجاع": "Record refund",
+  "تأكيد أنك رددت المبلغ للزبون؟ سيصله إشعار بذلك.": "Confirm you refunded the customer? They will be notified.",
+  "كيف رُدّ المال": "How the money was returned",
+  "ملاحظة (اختياري)": "Note (optional)"
 }

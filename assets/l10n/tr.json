@@ -2186,5 +2186,12 @@
   "استلمه من:": "Teslim alma yeri:",
   "الزبون لم يحضر للاستلام": "Müşteri teslim almaya gelmedi",
   "الزبون لم يحضر لاستلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، ويُمنع الزبون من الدفع عند الاستلام شهراً.": "Müşteri paketinizi almaya gelmedi mi? Paket iptal edilir, miktarları stoğa döner ve müşteri bir ay kapıda ödeme yapamaz.",
-  "الزبون رفض استلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، وتُضاف أجرة التوصيل لمحفظتك ديناً على الزبون.": "Müşteri paketinizi reddetti mi? Paket iptal edilir, miktarları stoğa döner ve teslimat ücreti müşteriye borç olarak cüzdanınıza eklenir."
+  "الزبون رفض استلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، وتُضاف أجرة التوصيل لمحفظتك ديناً على الزبون.": "Müşteri paketinizi reddetti mi? Paket iptal edilir, miktarları stoğa döner ve teslimat ücreti müşteriye borç olarak cüzdanınıza eklenir.",
+  "دفعات تحتاج استرجاعاً": "İade edilecek ödemeler",
+  "تعذّر تحميل الدفعات.": "Ödemeler yüklenemedi.",
+  "لا توجد دفعات تحتاج استرجاعاً.": "İade bekleyen ödeme yok.",
+  "سجّل الاسترجاع": "İadeyi kaydet",
+  "تأكيد أنك رددت المبلغ للزبون؟ سيصله إشعار بذلك.": "Müşteriye iade ettiğinizi onaylıyor musunuz? Müşteri bilgilendirilecek.",
+  "كيف رُدّ المال": "Para nasıl iade edildi",
+  "ملاحظة (اختياري)": "Not (isteğe bağlı)"
 }

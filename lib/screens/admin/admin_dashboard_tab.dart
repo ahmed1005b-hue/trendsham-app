@@ -20,6 +20,7 @@ import 'admin_showcases_screen.dart';
 import 'admin_support_screen.dart';
 import 'admin_invitations_screen.dart';
 import 'admin_debts_screen.dart';
+import 'admin_payment_refunds_screen.dart';
 import 'admin_trash_screen.dart';
 import 'admin_assistant_screen.dart';
 import 'admin_two_factor_screen.dart';
@@ -209,6 +210,10 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
               icon: Icons.money_off_csred_outlined,
               label: 'ديون المتاجر',
               onTap: () => open(const AdminDebtsScreen())),
+          _quickAccessTile(context,
+              icon: Icons.currency_exchange,
+              label: 'دفعات تحتاج استرجاعاً',
+              onTap: () => open(const AdminPaymentRefundsScreen())),
           _quickAccessTile(context,
               icon: Icons.assignment_return_outlined,
               label: 'المرتجعات',
