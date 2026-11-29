@@ -255,6 +255,11 @@ class _SellerAddPaymentMethodScreenState
   final _provider = TextEditingController();
   final _number = TextEditingController();
   final _holder = TextEditingController();
+  final _password = TextEditingController();
+
+  /// الحساب له كلمة سر: تُكتب لتأكيد إضافة حساب الاستلام
+  bool _needsPassword = false;
+  String? _passwordError;
   String _type = 'bank_account';
   late bool _isDefault = widget.isFirst;
   Map<String, List<String>> _providers = {};
@@ -266,6 +271,9 @@ class _SellerAddPaymentMethodScreenState
     super.initState();
     _service.payoutOptions().then((o) {
       final raw = o['providers'];
+      if (mounted && o['requires_password'] == true) {
+        setState(() => _needsPassword = true);
+      }
       if (!mounted || raw is! Map) return;
       setState(() => _providers = raw.map((k, v) => MapEntry(
           k.toString(), (v as List).map((e) => e.toString()).toList())));
@@ -277,6 +285,7 @@ class _SellerAddPaymentMethodScreenState
     _provider.dispose();
     _number.dispose();
     _holder.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -300,7 +309,10 @@ class _SellerAddPaymentMethodScreenState
       };
 
   Future<void> _save() async {
-    setState(() => _numberError = null);
+    setState(() {
+      _numberError = null;
+      _passwordError = null;
+    });
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
@@ -310,6 +322,7 @@ class _SellerAddPaymentMethodScreenState
         accountNumber: _number.text.trim(),
         accountHolderName: _holder.text.trim(),
         isDefault: _isDefault,
+        currentPassword: _password.text,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -317,10 +330,17 @@ class _SellerAddPaymentMethodScreenState
       Navigator.pop(context, true);
     } on ApiException catch (e) {
       final fieldError = e.errors?['account_number'];
-      setState(() => _numberError = fieldError is List && fieldError.isNotEmpty
-          ? fieldError.first.toString()
-          : null);
-      if (_numberError == null && mounted) {
+      final passwordError = e.errors?['current_password'];
+      setState(() {
+        _numberError = fieldError is List && fieldError.isNotEmpty
+            ? fieldError.first.toString()
+            : null;
+        if (passwordError is List && passwordError.isNotEmpty) {
+          _needsPassword = true;
+          _passwordError = passwordError.first.toString();
+        }
+      });
+      if (_numberError == null && _passwordError == null && mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: AppText(e.message)));
       }
@@ -409,6 +429,23 @@ class _SellerAddPaymentMethodScreenState
               validator: (v) =>
                   (v == null || v.trim().length < 3) ? context.tr('مطلوب') : null,
             ),
+            if (_needsPassword) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const ValueKey('payout-password'),
+                controller: _password,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: context.tr('كلمة السر الحالية'),
+                  helperText:
+                      context.tr('لحماية أرباحك: لا يُضاف حساب استلام دون كلمة السر.'),
+                  helperMaxLines: 2,
+                  errorText: _passwordError,
+                ),
+                validator: (v) =>
+                    (v == null || v.isEmpty) ? context.tr('مطلوب') : null,
+              ),
+            ],
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

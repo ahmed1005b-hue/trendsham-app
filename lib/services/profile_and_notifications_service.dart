@@ -56,6 +56,7 @@ class ProfileService {
     String? city,
     String? gender,
     XFile? avatarImage,
+    String? currentPassword,
   }) async {
     final fields = <String, String>{
       'first_name': firstName,
@@ -72,6 +73,8 @@ class ProfileService {
     put('birth_date', birthDate);
     put('city', city);
     put('gender', gender);
+    // تغيير البريد يحتاج كلمة السر الحالية (يطلبها الخادم فقط إن تغيّر البريد)
+    put('current_password', currentPassword);
     if (avatarImage != null) {
       final data = await _api.postMultipart(
         '/profile',

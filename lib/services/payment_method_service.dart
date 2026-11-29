@@ -26,6 +26,7 @@ class PaymentMethodService {
     required String accountNumber,
     required String accountHolderName,
     bool isDefault = false,
+    String? currentPassword,
   }) async {
     final data = await _api.post('/seller/wallet/payment-methods', body: {
       'type': type,
@@ -33,6 +34,9 @@ class PaymentMethodService {
       'account_number': accountNumber,
       'account_holder_name': accountHolderName,
       'is_default': isDefault,
+      // حماية الأرباح: لا يُضاف حساب استلام دون كلمة السر
+      if (currentPassword != null && currentPassword.isNotEmpty)
+        'current_password': currentPassword,
     });
     return data is Map ? Map<String, dynamic>.from(data) : {};
   }

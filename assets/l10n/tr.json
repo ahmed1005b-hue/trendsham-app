@@ -2193,5 +2193,9 @@
   "سجّل الاسترجاع": "İadeyi kaydet",
   "تأكيد أنك رددت المبلغ للزبون؟ سيصله إشعار بذلك.": "Müşteriye iade ettiğinizi onaylıyor musunuz? Müşteri bilgilendirilecek.",
   "كيف رُدّ المال": "Para nasıl iade edildi",
-  "ملاحظة (اختياري)": "Not (isteğe bağlı)"
+  "ملاحظة (اختياري)": "Not (isteğe bağlı)",
+  "تأكيد تغيير البريد": "E-posta değişikliğini onayla",
+  "لحماية أرباحك: لا يُضاف حساب استلام دون كلمة السر.": "Kazançlarınızı korumak için şifre olmadan ödeme hesabı eklenemez.",
+  "رصيدك سيضيع": "Bakiyeniz kaybolacak",
+  "أتنازل عن رصيدي وأريد حذف الحساب": "Bakiyemden vazgeçiyorum ve hesabı silmek istiyorum"
 }

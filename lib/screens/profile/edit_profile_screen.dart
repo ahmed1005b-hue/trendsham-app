@@ -60,7 +60,45 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  Future<void> _submit() async {
+  /// يطلب كلمة السر الحالية لتأكيد تغيير البريد. null إن تراجع المستخدم.
+  Future<String?> _askPassword(String message) async {
+    final controller = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const AppText('تأكيد تغيير البريد'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppText(message),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('email-password'),
+              controller: controller,
+              obscureText: true,
+              decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  labelText: ctx.tr('كلمة السر الحالية')),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const AppText('تراجع')),
+          FilledButton(
+              key: const ValueKey('email-password-confirm'),
+              onPressed: () => Navigator.pop(ctx, controller.text),
+              child: const AppText('تأكيد')),
+        ],
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    controller.dispose();
+    return password;
+  }
+
+  Future<void> _submit({String? currentPassword}) async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -80,6 +118,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         city: _cityController.text.trim(),
         gender: _gender,
         avatarImage: _selectedAvatar,
+        currentPassword: currentPassword,
       );
 
       if (!mounted) return;
@@ -88,6 +127,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SnackBar(content: AppText('تم تحديث بياناتك بنجاح.')));
       Navigator.of(context).pop();
     } on ApiException catch (e) {
+      final passwordError = e.errors?['current_password'];
+      if (passwordError is List && passwordError.isNotEmpty && mounted) {
+        setState(() => _isLoading = false);
+        final password = await _askPassword(passwordError.first.toString());
+        if (password != null && password.isNotEmpty && mounted) {
+          return _submit(currentPassword: password);
+        }
+        return;
+      }
       setState(() => _error = e.message);
     } catch (_) {
       setState(() => _error = 'تعذّر حفظ التعديلات.');

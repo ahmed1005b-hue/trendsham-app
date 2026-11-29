@@ -9,6 +9,9 @@ class AccountClosureStatus {
   final int graceDays;
   final DateTime? deletionRequestedAt;
 
+  /// رصيد هدايا يضيع بالحذف (نص من الخادم)؛ يؤكد الزبون التنازل عنه قبل الحذف
+  final String? balanceWarning;
+
   const AccountClosureStatus({
     required this.role,
     required this.canSelfDelete,
@@ -16,6 +19,7 @@ class AccountClosureStatus {
     this.hasPassword = true,
     this.graceDays = 30,
     this.deletionRequestedAt,
+    this.balanceWarning,
   });
 
   factory AccountClosureStatus.fromJson(Map<String, dynamic> j) => AccountClosureStatus(
@@ -25,6 +29,7 @@ class AccountClosureStatus {
         hasPassword: j['has_password'] != false,
         graceDays: (j['grace_days'] as num?)?.toInt() ?? 30,
         deletionRequestedAt: DateTime.tryParse((j['deletion_requested_at'] ?? '').toString()),
+        balanceWarning: j['balance_warning']?.toString(),
       );
 }
 
@@ -46,9 +51,13 @@ class AccountService {
   }
 
   /// result: scheduled (عميل: يُحذف بعد المهلة) أو requested (بائع: طلب للإدارة).
-  Future<({String result, String message})> delete({String? password}) async {
-    final data = await _api.post('/profile/account/delete',
-        body: {if (password != null) 'password': password, 'confirm': 'حذف'});
+  Future<({String result, String message})> delete(
+      {String? password, bool forfeitBalance = false}) async {
+    final data = await _api.post('/profile/account/delete', body: {
+      if (password != null) 'password': password,
+      'confirm': 'حذف',
+      if (forfeitBalance) 'forfeit_balance': true,
+    });
     return (
       result: (data['result'] ?? 'scheduled').toString(),
       message: (data['message'] ?? '').toString(),

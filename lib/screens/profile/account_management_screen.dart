@@ -69,6 +69,28 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
 
   Future<void> _delete() async {
     final s = _status!;
+    // رصيد يضيع بالحذف: يقرأ المبلغ ويؤكد التنازل عنه أولاً
+    final forfeit = s.balanceWarning != null;
+    if (forfeit) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const AppText('رصيدك سيضيع'),
+          content: AppText(s.balanceWarning!),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const AppText('تراجع')),
+            FilledButton(
+                key: const ValueKey('forfeit-balance'),
+                style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const AppText('أتنازل عن رصيدي وأريد حذف الحساب')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
     final password = await showDialog<String>(
       context: context,
       builder: (_) => _ConfirmDialog(
@@ -84,7 +106,8 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
     );
     if (password == null || !mounted) return;
     await _run(() async {
-      final r = await _service.delete(password: s.hasPassword ? password : null);
+      final r = await _service.delete(
+          password: s.hasPassword ? password : null, forfeitBalance: forfeit);
       if (!mounted) return;
       if (r.result == 'scheduled') {
         await _closeSession(r.message);
@@ -184,7 +207,7 @@ class _AccountManagementScreenState extends State<AccountManagementScreen> {
               ? s.blockers.first
               : (!s.canSelfDelete && s.deletionRequestedAt != null
                   ? 'أرسلت طلب الحذف، والإدارة ستتواصل معك لإتمامه.'
-                  : null),
+                  : s.balanceWarning),
           button: FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: _busy ||

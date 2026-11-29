@@ -18,6 +18,7 @@ class _FakeAccount extends AccountService {
   final String? deleteError;
   String? deletedWith;
   String? deactivatedWith;
+  bool? forfeited;
 
   @override
   Future<AccountClosureStatus> status() async => state;
@@ -29,9 +30,11 @@ class _FakeAccount extends AccountService {
   }
 
   @override
-  Future<({String result, String message})> delete({String? password}) async {
+  Future<({String result, String message})> delete(
+      {String? password, bool forfeitBalance = false}) async {
     if (deleteError != null) throw ApiException(deleteError!);
     deletedWith = password;
+    forfeited = forfeitBalance;
     if (deleteResult == 'requested') {
       state = AccountClosureStatus(role: state.role, canSelfDelete: false, deletionRequestedAt: DateTime(2026));
     }
@@ -111,6 +114,28 @@ void main() {
     expect(auth.user, isNull);
     expect(find.byType(AccountManagementScreen), findsNothing); // عاد للبداية
     expect(find.text('أُغلق حسابك.'), findsOneWidget);
+    await _finish(tester);
+  });
+
+  testWidgets('a customer with a balance reads the amount and gives it up before deleting', (tester) async {
+    const warning = 'في رصيدك 50 ل.س. حذف الحساب يُضيع هذا المبلغ نهائياً.';
+    final fake = _FakeAccount(const AccountClosureStatus(
+        role: 'customer', canSelfDelete: true, hasPassword: false, balanceWarning: warning));
+    await _pump(tester, fake);
+
+    expect(find.text(warning), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'حذف حسابي'));
+    await tester.pumpAndSettle();
+    expect(find.text('رصيدك سيضيع'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('forfeit-balance')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('closure-confirm')), 'حذف');
+    await tester.pump();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('حذف حسابي')));
+    await tester.pumpAndSettle();
+
+    expect(fake.forfeited, isTrue);
     await _finish(tester);
   });
 
