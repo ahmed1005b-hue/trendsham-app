@@ -15,6 +15,9 @@ class SellerParcel {
     this.canPrintLabel = false,
     this.total = 0,
     this.platformDeliversNote,
+    this.nextStatusLabels = const {},
+    this.canRecordRefusal = false,
+    this.expectedLabel,
   });
 
   final String status;
@@ -42,6 +45,13 @@ class SellerParcel {
   /// طرد شركة الشحن بعد شحنه: التسليم يسجّله فريق المنصة
   final String? platformDeliversNote;
 
+  /// اسم كل حالة تالية لطريقة التوصيل (الاستلام من المحل: «جاهز للاستلام»)
+  final Map<String, String> nextStatusLabels;
+
+  /// طرد يوصله البائع وخرج للزبون: يسجّل «رفض الاستلام» أو «لم يحضر»
+  final bool canRecordRefusal;
+  final String? expectedLabel;
+
   bool get isPickup => deliveryMode == 'pickup';
 
   factory SellerParcel.fromJson(Map<String, dynamic> json) => SellerParcel(
@@ -61,6 +71,12 @@ class SellerParcel {
         canPrintLabel: json['can_print_label'] == true,
         total: (json['total'] as num?)?.toDouble() ?? 0,
         platformDeliversNote: json['platform_delivers_note']?.toString(),
+        nextStatusLabels: json['next_status_labels'] is Map
+            ? (json['next_status_labels'] as Map)
+                .map((k, v) => MapEntry(k.toString(), v.toString()))
+            : const {},
+        canRecordRefusal: json['can_record_refusal'] == true,
+        expectedLabel: json['expected_label']?.toString(),
       );
 }
 
@@ -82,6 +98,7 @@ class SellerOrderRow {
     this.isLate = false,
     this.nextStatuses = const [],
     this.canPrintLabel = false,
+    this.deliveryMode = 'platform',
   });
 
   final int parcelId;
@@ -101,6 +118,7 @@ class SellerOrderRow {
   final bool isLate;
   final List<String> nextStatuses;
   final bool canPrintLabel;
+  final String deliveryMode;
 
   factory SellerOrderRow.fromJson(Map<String, dynamic> json) => SellerOrderRow(
         parcelId: (json['id'] as num?)?.toInt() ?? 0,
@@ -126,6 +144,7 @@ class SellerOrderRow {
             .map((s) => s.toString())
             .toList(),
         canPrintLabel: json['can_print_label'] == true,
+        deliveryMode: json['delivery_mode']?.toString() ?? 'platform',
       );
 }
 

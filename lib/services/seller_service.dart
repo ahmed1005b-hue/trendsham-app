@@ -451,6 +451,13 @@ class SellerService {
   Future<Uint8List> parcelLabel(int orderId) =>
       _api.getBytes('/seller/orders/$orderId/label');
 
+  /// الزبون رفض استلام طرد وصّله المتجر بنفسه، أو لم يحضر لاستلامه من المحل.
+  /// يعيد رسالة الخادم.
+  Future<String?> recordRefusal(int orderId) async {
+    final data = await _api.post('/seller/orders/$orderId/refused');
+    return data is Map ? data['message']?.toString() : null;
+  }
+
   Future<void> updateOrderStatus(int orderId, String status,
       {String? trackingNumber, String? reason}) async {
     await _api.put('/seller/orders/$orderId/status', body: {

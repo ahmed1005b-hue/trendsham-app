@@ -124,6 +124,15 @@ class Shipment {
   final double refundAmount;
   final bool refused;
 
+  /// platform = شركة الشحن، self = المتجر يوصل، pickup = الزبون يستلم من المحل
+  final String deliveryMode;
+
+  /// عنوان المحل لطرد يستلمه الزبون منه
+  final String? pickupAddress;
+
+  /// موعد الوصول المتوقع (نص من الخادم بلغة الزبون) لطرد لم يُسلَّم بعد
+  final String? expectedLabel;
+
   Shipment({
     this.id,
     this.sellerProfileId,
@@ -136,6 +145,9 @@ class Shipment {
     this.canBeCancelled = false,
     this.refundAmount = 0,
     this.refused = false,
+    this.deliveryMode = 'platform',
+    this.pickupAddress,
+    this.expectedLabel,
   });
 
   bool get isOpen => status != 'cancelled' && status != 'returned';
@@ -161,7 +173,13 @@ class Shipment {
     'returned': 'مرتجع',
   };
 
-  String get statusLabel => statusLabels[status] ?? status;
+  String get statusLabel => labelFor(status, deliveryMode);
+
+  /// الاستلام من المحل لا «يُشحن» بل يصبح جاهزاً للاستلام (نفس الخادم)
+  static String labelFor(String status, String? mode) =>
+      mode == 'pickup' && (status == 'shipped' || status == 'in_transit')
+          ? 'جاهز للاستلام من المحل'
+          : statusLabels[status] ?? status;
 
   factory Shipment.fromJson(Map<String, dynamic> json) {
     return Shipment(
@@ -172,6 +190,9 @@ class Shipment {
       canBeCancelled: _toBool(json['can_be_cancelled']),
       refundAmount: _toDouble(json['refund_amount']),
       refused: _toBool(json['refused']),
+      deliveryMode: json['delivery_mode']?.toString() ?? 'platform',
+      pickupAddress: json['pickup_address']?.toString(),
+      expectedLabel: json['expected_label']?.toString(),
       trackingNumber: json['tracking_number']?.toString(),
       shippingCompany: json['shipping_company']?.toString(),
       shippedAt: json['shipped_at'] != null

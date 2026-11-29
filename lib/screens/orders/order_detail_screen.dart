@@ -252,6 +252,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  /// «استلمه من: العنوان» (النص عبر context.tr)
+  String _pickupText(Shipment shipment) =>
+      '${context.tr('استلمه من:')} ${shipment.pickupAddress}';
+
   Future<void> _cancelParcel(Shipment parcel) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -589,6 +593,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     style: const TextStyle(
                                         fontWeight: FontWeight.w600)),
                               AppText('الحالة: ${shipment.statusLabel}'),
+                              if ((shipment.pickupAddress ?? '').isNotEmpty)
+                                Text(_pickupText(shipment),
+                                    key: ValueKey('parcel-pickup-${shipment.id}')),
+                              if ((shipment.expectedLabel ?? '').isNotEmpty)
+                                Text(shipment.expectedLabel!,
+                                    key: ValueKey('parcel-expected-${shipment.id}'),
+                                    style: const TextStyle(
+                                        color: AppColors.muted, fontSize: 12)),
                               if (order.shipments.length > 1)
                                 ...order.items
                                     .where((i) =>

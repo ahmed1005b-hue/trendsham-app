@@ -56,6 +56,43 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
     }
   }
 
+  /// الزبون رفض استلام طرد وصّله المتجر، أو لم يحضر لاستلامه من المحل
+  Future<void> _recordRefusal(SellerParcel p) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: AppText(p.isPickup ? 'الزبون لم يحضر للاستلام' : 'الزبون رفض الاستلام'),
+        content: AppText(p.isPickup
+            ? 'الزبون لم يحضر لاستلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، ويُمنع الزبون من الدفع عند الاستلام شهراً.'
+            : 'الزبون رفض استلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، وتُضاف أجرة التوصيل لمحفظتك ديناً على الزبون.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const AppText('تراجع')),
+          FilledButton(
+              key: const ValueKey('refusal-confirm'),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const AppText('تأكيد')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      final message = await _service.recordRefusal(widget.orderId);
+      if (mounted && message != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: AppText(message)));
+      }
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: AppText(e.message)));
+      }
+    }
+  }
+
   Future<void> _changeStatus(String status) async {
     if (await changeParcelStatus(context, _service, widget.orderId, status)) {
       await _load();
@@ -167,6 +204,14 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                 padding: EdgeInsets.only(top: 8),
                 child: AppText('الطلب مدفوع مسبقاً، لا تحصّل شيئاً من الزبون.',
                     style: TextStyle(color: AppColors.emerald)),
+              ),
+            if ((p.expectedLabel ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(p.expectedLabel!,
+                    key: const ValueKey('parcel-expected'),
+                    style:
+                        const TextStyle(fontSize: 12, color: AppColors.muted)),
               ),
             if (p.isShared)
               const Padding(
@@ -300,10 +345,24 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                             foregroundColor: AppColors.danger)
                         : null,
                     onPressed: () => _changeStatus(s),
-                    child: AppText(
-                        Shipment.statusLabels[s] ?? Order.statusLabels[s] ?? s),
+                    child: AppText(p.nextStatusLabels[s] ??
+                        Shipment.labelFor(s, p.deliveryMode)),
                   ),
               ],
+            ),
+          if (p.canRecordRefusal)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: OutlinedButton.icon(
+                key: const ValueKey('detail-refused'),
+                style:
+                    OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+                onPressed: () => _recordRefusal(p),
+                icon: const Icon(Icons.block),
+                label: AppText(p.isPickup
+                    ? 'الزبون لم يحضر للاستلام'
+                    : 'الزبون رفض الاستلام'),
+              ),
             ),
         ],
       ),

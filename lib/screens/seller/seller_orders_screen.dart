@@ -266,7 +266,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
                           PopupMenuItem(
                             value: s,
                             child: AppText(
-                                'تغيير إلى: ${Shipment.statusLabels[s] ?? Order.statusLabels[s] ?? s}'),
+                                'تغيير إلى: ${Shipment.labelFor(s, row.deliveryMode)}'),
                           ),
                       ],
                       child: Container(

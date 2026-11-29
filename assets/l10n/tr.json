@@ -2181,5 +2181,10 @@
   "سبب الإلغاء (يصل للزبون)": "İptal nedeni (müşteriye iletilir)",
   "اكتب سبب الإلغاء حتى يعرفه الزبون.": "Müşterinin bilmesi için iptal nedenini yazın.",
   "نعم، ألغِ الطرد": "Evet, paketi iptal et",
-  "طرد شركة الشحن يسجّل تسليمه فريق المنصة بعد تأكيد المندوب.": "Kargo firması paketinin teslimini, kurye onayladıktan sonra platform ekibi kaydeder."
+  "طرد شركة الشحن يسجّل تسليمه فريق المنصة بعد تأكيد المندوب.": "Kargo firması paketinin teslimini, kurye onayladıktan sonra platform ekibi kaydeder.",
+  "جاهز للاستلام من المحل": "Mağazadan teslim almaya hazır",
+  "استلمه من:": "Teslim alma yeri:",
+  "الزبون لم يحضر للاستلام": "Müşteri teslim almaya gelmedi",
+  "الزبون لم يحضر لاستلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، ويُمنع الزبون من الدفع عند الاستلام شهراً.": "Müşteri paketinizi almaya gelmedi mi? Paket iptal edilir, miktarları stoğa döner ve müşteri bir ay kapıda ödeme yapamaz.",
+  "الزبون رفض استلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، وتُضاف أجرة التوصيل لمحفظتك ديناً على الزبون.": "Müşteri paketinizi reddetti mi? Paket iptal edilir, miktarları stoğa döner ve teslimat ücreti müşteriye borç olarak cüzdanınıza eklenir."
 }
