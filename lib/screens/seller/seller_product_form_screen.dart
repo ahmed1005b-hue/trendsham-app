@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -201,6 +202,10 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
   /// هل للمنتج المحفوظ (المجلوب كاملاً) خيارات ألوان/مقاسات.
   bool _hadVariants = false;
 
+  /// الكميات كما رآها البائع حين فتح الشاشة: الخادم يطبّق ما غيّره فقط،
+  /// فلا يرجّع الحفظ كمية بيعت أثناء فتح الشاشة.
+  String? _stockSnapshot;
+
   Future<void> _loadInitialData() async {
     try {
       final rawCategories = await _sellerService.categories();
@@ -230,6 +235,13 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
         _existingImages = full.images;
         _selectedCategoryId = full.category?.id;
         _hadVariants = full.variants.isNotEmpty;
+        _stockSnapshot = jsonEncode({
+          'product': int.tryParse(_stockController.text.trim()) ??
+              full.stockQuantity,
+          'variants': {
+            for (final v in full.variants) '${v.id}': v.stockQuantity,
+          },
+        });
         ProductOptionsController? controller;
         try {
           final catalog = await _sellerService.productOptions();
@@ -465,6 +477,8 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
           : _lowStockController.text.trim(),
       'weight_kg': _weightController.text.trim(),
       'status': _status,
+      if (widget.isEditing && _stockSnapshot != null)
+        'stock_snapshot': _stockSnapshot!,
     };
     if (options != null) {
       fields.addAll(SellerService.variantFields(options.toVariantMaps(),
@@ -473,8 +487,9 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
     }
 
     try {
+      String? serverMessage;
       if (widget.isEditing) {
-        await _sellerService.updateProduct(widget.product!.id,
+        serverMessage = await _sellerService.updateProduct(widget.product!.id,
             fields: fields, images: _newImages);
       } else {
         await _sellerService.createProduct(fields: fields, images: _newImages);
@@ -483,13 +498,13 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: AppText(!widget.isEditing
+            content: AppText(serverMessage ?? (!widget.isEditing
                 ? 'تم إنشاء المنتج، بانتظار موافقة الإدارة.'
                 : _status == 'active' && _initialStatus != 'active'
                     ? 'تم تحديث المنتج، وسيظهر للزبائن بعد موافقة الإدارة.'
                     : _status == 'active'
                         ? 'تم تحديث المنتج.'
-                        : 'تم تحديث المنتج. حالته «مسودة» أو «غير نشط» فلا يظهر للزبائن.')),
+                        : 'تم تحديث المنتج. حالته «مسودة» أو «غير نشط» فلا يظهر للزبائن.'))),
       );
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {

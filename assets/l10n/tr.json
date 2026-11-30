@@ -2201,5 +2201,6 @@
   "تتبّع الشحنة": "Kargoyu takip et",
   "رابط التتبع": "Takip bağlantısı",
   "رابط التتبع (اختياري)": "Takip bağlantısı (isteğe bağlı)",
-  "ضع {number} مكان رقم التتبع": "Takip numarasının yerine {number} yazın"
+  "ضع {number} مكان رقم التتبع": "Takip numarasının yerine {number} yazın",
+  "تم تحديث المنتج. تغيّر الاسم أو الوصف أو القسم أو الصور، فهو بانتظار موافقة الإدارة من جديد قبل ظهوره للزوار.": "Ürün güncellendi. Adı, açıklaması, kategorisi veya fotoğrafları değiştiği için ziyaretçilere görünmeden önce yeniden yönetici onayı bekliyor."
 }

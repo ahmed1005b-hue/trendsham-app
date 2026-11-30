@@ -195,13 +195,16 @@ class SellerService {
         fields: fields, images: images);
   }
 
-  Future<void> updateProduct(
+  /// يحفظ التعديل؛ ويُرجع رسالة الخادم إن وُجدت (مثلاً: المنتج عاد لمراجعة الإدارة)
+  Future<String?> updateProduct(
     int id, {
     required Map<String, String> fields,
     List<XFile>? images,
   }) async {
-    await _api.postMultipart('/seller/products/$id',
+    final data = await _api.postMultipart('/seller/products/$id',
         fields: fields, images: images);
+    final message = data is Map ? data['message'] : null;
+    return message is String && message.isNotEmpty ? message : null;
   }
 
   static Map<String, String> variantFields(List<Map<String, String>> variants,

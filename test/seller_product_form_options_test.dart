@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,13 +44,14 @@ class _FakeSellerService extends SellerService {
   }
 
   @override
-  Future<void> updateProduct(
+  Future<String?> updateProduct(
     int id, {
     required Map<String, String> fields,
     List<XFile>? images,
   }) async {
     updateCalls++;
     updatedFields = fields;
+    return null;
   }
 }
 
@@ -153,6 +156,11 @@ void main() {
     expect(f['replace_variants'], '1');
     expect(f['existing_image_color[11]'], '#1A1A1A');
     expect(f['existing_image_color_name[11]'], 'أسود');
+    // الكميات كما رآها البائع: الخادم يطبّق ما غيّره فقط
+    expect(jsonDecode(f['stock_snapshot']!), {
+      'product': 4,
+      'variants': {'1': 4},
+    });
   });
 
   testWidgets('stock field is read-only while options are on', (tester) async {

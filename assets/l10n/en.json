@@ -2201,5 +2201,6 @@
   "تتبّع الشحنة": "Track shipment",
   "رابط التتبع": "Tracking link",
   "رابط التتبع (اختياري)": "Tracking link (optional)",
-  "ضع {number} مكان رقم التتبع": "Put {number} where the tracking number goes"
+  "ضع {number} مكان رقم التتبع": "Put {number} where the tracking number goes",
+  "تم تحديث المنتج. تغيّر الاسم أو الوصف أو القسم أو الصور، فهو بانتظار موافقة الإدارة من جديد قبل ظهوره للزوار.": "Product updated. Its name, description, category or photos changed, so it awaits admin approval again before visitors see it."
 }
