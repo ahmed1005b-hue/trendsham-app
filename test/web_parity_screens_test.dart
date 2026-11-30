@@ -26,6 +26,12 @@ class _FakeAdminOps extends AdminOperationsService {
       List.of(companies);
 
   @override
+  Future<void> updateShippingCompanyTracking(int id, String? trackingUrl) async {
+    calls.add('tracking:$id:$trackingUrl');
+    companies[0] = {...companies[0], 'tracking_url': trackingUrl};
+  }
+
+  @override
   Future<void> toggleShippingCompany(int id) async {
     calls.add('toggle:$id');
     companies[0] = {...companies[0], 'is_active': false};
@@ -168,6 +174,20 @@ void main() {
 
     expect(ops.calls, contains('toggle:1'));
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+  });
+
+  testWidgets('admin sets a tracking link for a shipping company', (tester) async {
+    final ops = _FakeAdminOps();
+    await _pump(tester, AdminShippingCompaniesScreen(service: ops));
+
+    await tester.tap(find.byKey(const ValueKey('edit-tracking-1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('tracking-url')),
+        'https://example.test/t?n={number}');
+    await tester.tap(find.byKey(const ValueKey('save-tracking-url')));
+    await tester.pumpAndSettle();
+
+    expect(ops.calls, contains('tracking:1:https://example.test/t?n={number}'));
   });
 
   testWidgets('admin sees daily deals and support conversations',

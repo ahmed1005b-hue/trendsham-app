@@ -114,6 +114,9 @@ class Shipment {
   final String status;
   final String? trackingNumber;
   final String? shippingCompany;
+
+  /// صفحة تتبع الطرد عند شركة الشحن (من الخادم، إن وضع المدير رابطاً للشركة)
+  final String? trackingUrl;
   final DateTime? shippedAt;
   final DateTime? deliveredAt;
 
@@ -140,6 +143,7 @@ class Shipment {
     required this.status,
     this.trackingNumber,
     this.shippingCompany,
+    this.trackingUrl,
     this.shippedAt,
     this.deliveredAt,
     this.canBeCancelled = false,
@@ -195,6 +199,7 @@ class Shipment {
       expectedLabel: json['expected_label']?.toString(),
       trackingNumber: json['tracking_number']?.toString(),
       shippingCompany: json['shipping_company']?.toString(),
+      trackingUrl: json['tracking_url']?.toString(),
       shippedAt: json['shipped_at'] != null
           ? DateTime.tryParse(json['shipped_at'].toString())
           : null,

@@ -14,6 +14,13 @@ import '../../widgets/order_tracker_timeline.dart';
 import '../messages/buyer_seller_messages_screen.dart';
 import '../../widgets/saved_card_picker.dart';
 import '../../l10n/app_localizations.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// رابط تتبع صالح للفتح خارج التطبيق (http/https فقط)
+bool _isWebLink(String? url) {
+  final uri = Uri.tryParse(url ?? '');
+  return uri != null && (uri.scheme == 'https' || uri.scheme == 'http');
+}
 
 class OrderDetailScreen extends StatefulWidget {
   final int orderId;
@@ -632,6 +639,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 AppText('شركة الشحن: ${shipment.shippingCompany}'),
                               if (shipment.trackingNumber != null)
                                 AppText('رقم التتبع: ${shipment.trackingNumber}'),
+                              if (_isWebLink(shipment.trackingUrl))
+                                TextButton.icon(
+                                  key: ValueKey('track-parcel-${shipment.id}'),
+                                  onPressed: () => launchUrl(
+                                      Uri.parse(shipment.trackingUrl!),
+                                      mode: LaunchMode.externalApplication),
+                                  icon: const Icon(
+                                      Icons.local_shipping_outlined,
+                                      size: 16),
+                                  label: const AppText('تتبّع الشحنة'),
+                                ),
                               if (shipment.sellerProfileId != null)
                                 TextButton.icon(
                                   onPressed: () =>

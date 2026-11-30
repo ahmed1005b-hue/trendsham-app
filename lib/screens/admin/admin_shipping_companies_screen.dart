@@ -55,6 +55,7 @@ class _AdminShippingCompaniesScreenState
   Future<void> _showCreateDialog() async {
     final name = TextEditingController();
     final phone = TextEditingController();
+    final tracking = TextEditingController();
     final created = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -76,6 +77,8 @@ class _AdminShippingCompaniesScreenState
                   labelText: AppLocalizations.of(context)
                       .translate('رقم الهاتف (اختياري)')),
             ),
+            const SizedBox(height: 8),
+            _trackingField(tracking),
           ],
         ),
         actions: [
@@ -90,7 +93,45 @@ class _AdminShippingCompaniesScreenState
     );
     if (created != true || name.text.trim().isEmpty) return;
     await _run(() => _service.createShippingCompany(name.text.trim(),
-        phone: phone.text.trim()));
+        phone: phone.text.trim(), trackingUrl: tracking.text.trim()));
+  }
+
+  Widget _trackingField(TextEditingController controller) => TextField(
+        key: const ValueKey('tracking-url'),
+        controller: controller,
+        keyboardType: TextInputType.url,
+        textDirection: TextDirection.ltr,
+        decoration: InputDecoration(
+          labelText: context.tr('رابط التتبع (اختياري)'),
+          hintText: 'https://example.com/track?n={number}',
+          helperText: context.tr('ضع {number} مكان رقم التتبع'),
+          helperMaxLines: 2,
+        ),
+      );
+
+  Future<void> _editTracking(Map<String, dynamic> company) async {
+    final tracking =
+        TextEditingController(text: company['tracking_url']?.toString() ?? '');
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const AppText('رابط التتبع'),
+        content: _trackingField(tracking),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const AppText('إلغاء')),
+          ElevatedButton(
+              key: const ValueKey('save-tracking-url'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const AppText('حفظ')),
+        ],
+      ),
+    );
+    final value = tracking.text.trim();
+    if (saved != true) return;
+    await _run(() => _service.updateShippingCompanyTracking(
+        (company['id'] as num).toInt(), value));
   }
 
   Future<void> _delete(Map<String, dynamic> company) async {
@@ -161,6 +202,15 @@ class _AdminShippingCompaniesScreenState
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                IconButton(
+                  key: ValueKey('edit-tracking-$id'),
+                  tooltip: context.tr('رابط التتبع'),
+                  icon: Icon(Icons.link,
+                      color: (c['tracking_url'] ?? '').toString().isEmpty
+                          ? null
+                          : AppColors.emerald),
+                  onPressed: () => _editTracking(c),
+                ),
                 Switch(
                   value: c['is_active'] == true,
                   activeThumbColor: AppColors.emerald,

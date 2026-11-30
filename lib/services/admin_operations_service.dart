@@ -36,10 +36,20 @@ class AdminOperationsService {
           ? '/employee/shipping-companies'
           : '/admin/shipping-companies'));
 
-  Future<void> createShippingCompany(String name, {String? phone}) =>
+  Future<void> createShippingCompany(String name,
+          {String? phone, String? trackingUrl}) =>
       _api.post('/admin/shipping-companies', body: {
         'name': name,
         if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (trackingUrl != null && trackingUrl.isNotEmpty)
+          'tracking_url': trackingUrl,
+      });
+
+  /// رابط تتبع الشركة: فيه {number} مكان رقم التتبع (فارغ = بلا رابط)
+  Future<void> updateShippingCompanyTracking(int id, String? trackingUrl) =>
+      _api.put('/admin/shipping-companies/$id/tracking', body: {
+        'tracking_url':
+            (trackingUrl == null || trackingUrl.isEmpty) ? null : trackingUrl,
       });
 
   Future<void> toggleShippingCompany(int id) =>
