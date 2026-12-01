@@ -31,6 +31,8 @@ import '../../widgets/social_brand.dart';
 import '../../services/app_update.dart';
 import '../../widgets/accept_invitation_dialog.dart';
 import '../seller/seller_support_screen.dart';
+import '../seller/seller_application_screen.dart';
+import '../../widgets/unread_notifications_badge.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -214,6 +216,26 @@ class ProfileScreen extends StatelessWidget {
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const ReturnsScreen(),
+                            ),
+                          ),
+                        ),
+                        _buildDivider(context),
+                      ],
+                      // نفس رابط «التحقق من هوية البائع» في حساب الموقع: متجر لم يُعتمد بعد
+                      if (user != null &&
+                          user.role != 'admin' &&
+                          user.role != 'employee' &&
+                          user.sellerProfile != null &&
+                          !user.sellerProfile!.isApproved) ...[
+                        _buildListTile(
+                          context,
+                          icon: Icons.verified_user_outlined,
+                          iconColor: const Color(0xFF0B5F4A),
+                          title: 'التحقق من هوية البائع',
+                          subtitle: user.sellerProfile!.statusLabel,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const SellerApplicationScreen(),
                             ),
                           ),
                         ),
@@ -430,8 +452,10 @@ class ProfileScreen extends StatelessWidget {
             children: [
               IconButton(
                 tooltip: context.tr('الإشعارات'),
-                icon: const Icon(Icons.notifications_none_rounded,
-                    color: Colors.white, size: 24),
+                icon: const UnreadNotificationsBadge(
+                  child: Icon(Icons.notifications_none_rounded,
+                      color: Colors.white, size: 24),
+                ),
                 onPressed: () {
                   if (user == null) {
                     showAuthRequiredDialog(context);

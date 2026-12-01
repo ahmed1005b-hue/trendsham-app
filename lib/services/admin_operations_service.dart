@@ -59,11 +59,13 @@ class AdminOperationsService {
       _api.delete('/admin/shipping-companies/$id');
 
   /// [reason] إلزامي عند إلغاء الطرد ويصل للزبون والبائع.
+  /// [sendCompany] false: لا يُرسل رقم الشركة فتبقى كما هي في الخادم (لا تُمسح).
   Future<Order> updateShipment(
     int orderId,
     int shipmentId, {
     required String status,
     int? shippingCompanyId,
+    bool sendCompany = true,
     String? trackingNumber,
     String? reason,
     bool employeeMode = false,
@@ -72,7 +74,7 @@ class AdminOperationsService {
     final data =
         await _api.put('$prefix/orders/$orderId/shipments/$shipmentId', body: {
       'status': status,
-      'shipping_company_id': shippingCompanyId,
+      if (sendCompany) 'shipping_company_id': shippingCompanyId,
       'tracking_number': trackingNumber,
       if (reason != null && reason.isNotEmpty) 'reason': reason,
     });

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -9,6 +9,7 @@ import '../../services/api_exception.dart';
 import '../../services/seller_service.dart';
 import '../../widgets/app_state_message.dart';
 import 'parcel_actions.dart';
+import '../../utils/money.dart';
 
 /// تفاصيل طلب للبائع (نفس صفحة الطلب في لوحة البائع بالموقع):
 /// طرده وطريقة توصيله، والمبلغ الذي يحصّله، وبيانات الزبون، ومنتجاته في الطلب.
@@ -28,7 +29,6 @@ class SellerOrderDetailScreen extends StatefulWidget {
 
 class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
   late final SellerService _service = widget.service ?? SellerService();
-  final _money = NumberFormat.decimalPattern('en');
   Order? _order;
   SellerParcel? _parcel;
   String? _error;
@@ -99,7 +99,7 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
     }
   }
 
-  String _price(double v) => '${_money.format(v)} ل.س';
+  String _price(double v) => '${formatSyp(v)} ل.س';
 
   @override
   Widget build(BuildContext context) {

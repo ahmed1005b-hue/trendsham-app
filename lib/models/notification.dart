@@ -25,6 +25,20 @@ class AppNotification {
     this.targetId,
   });
 
+  /// نسخة مقروءة بعد فتحها (بدون إعادة تحميل القائمة).
+  AppNotification markedRead() => AppNotification(
+        id: id,
+        type: type,
+        title: title,
+        body: body,
+        link: link,
+        read: true,
+        createdAt: createdAt,
+        group: group,
+        targetScreen: targetScreen,
+        targetId: targetId,
+      );
+
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     final target = json['target'];
     return AppNotification(

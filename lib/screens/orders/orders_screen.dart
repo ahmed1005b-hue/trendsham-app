@@ -8,7 +8,6 @@ import '../../l10n/app_localizations.dart';
 import '../../models/order.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
-import '../../services/api_exception.dart';
 import '../../services/checkout_service.dart';
 import '../../utils/auth_prompt.dart';
 import '../../widgets/app_state_message.dart';
@@ -16,6 +15,9 @@ import '../chat/chat_screen.dart';
 import '../notifications/notifications_screen.dart';
 import 'order_detail_screen.dart';
 import '../../widgets/brand_wordmark.dart';
+import '../../utils/money.dart';
+import '../../utils/paged_list.dart';
+import '../../widgets/unread_notifications_badge.dart';
 
 class OrdersScreen extends StatefulWidget {
   final bool embedded;
@@ -63,10 +65,34 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   final OrderService _orderService = OrderService();
-  List<Order>? _orders;
-  String? _error;
+  late final PagedList<Order> _paged = PagedList<Order>(
+    (page) => _orderService.list(page: page),
+    errorMessage: 'تعذّر تحميل الطلبات.',
+  )..addListener(_onPageChanged);
   bool _initialLoadStarted = false;
   String _selectedFilter = 'all';
+
+  List<Order>? get _orders => _paged.loaded ? _paged.items : null;
+  String? get _error => _paged.error;
+
+  @override
+  void dispose() {
+    _paged.dispose();
+    super.dispose();
+  }
+
+  void _onPageChanged() {
+    if (!mounted) return;
+    setState(() {});
+    _fillFilteredPage();
+  }
+
+  /// الفلاتر تعمل على ما حُمّل: نحمّل صفحات أخرى حتى تمتلئ الشاشة أو تنتهي الطلبات.
+  void _fillFilteredPage() {
+    if (_selectedFilter == 'all' || !_paged.loaded) return;
+    if (_paged.loading || _paged.loadingMore || !_paged.hasMore) return;
+    if (_filteredOrders.length < 10) _paged.loadMore();
+  }
 
   @override
   void initState() {
@@ -81,18 +107,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Future<void> _load() async {
     if (!mounted) return;
-    setState(() => _error = null);
-    try {
-      final orders = await _orderService.list();
-      if (!mounted) return;
-      setState(() => _orders = orders);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _error = e.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _error = 'تعذّر تحميل الطلبات.');
-    }
+    await _paged.refresh();
   }
 
   List<Order> get _filteredOrders {
@@ -102,6 +117,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
       final s = o.status.toLowerCase();
       if (_selectedFilter == 'processing') {
         return s == 'processing' || s == 'paid';
+      }
+      if (_selectedFilter == 'pending') {
+        return s == 'pending';
       }
       if (_selectedFilter == 'shipped') {
         return s == 'shipped' || s == 'in_transit';
@@ -152,7 +170,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       });
     }
 
-    final totalCount = _orders?.length ?? 0;
+    final totalCount = _paged.total;
 
     return Scaffold(
       body: SafeArea(
@@ -194,18 +212,21 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ),
                       tooltip: context.tr('الإشعارات'),
                       visualDensity: VisualDensity.compact,
-                      icon: Icon(Icons.notifications_none_rounded,
-                          color: isDark
-                              ? const Color(0xFF8CCFB4)
-                              : AppColors.brandGreen,
-                          size: 23),
+                      icon: UnreadNotificationsBadge(
+                        child: Icon(Icons.notifications_none_rounded,
+                            color: isDark
+                                ? const Color(0xFF8CCFB4)
+                                : AppColors.brandGreen,
+                            size: 23),
+                      ),
                     ),
                     const SizedBox(width: 4),
                     Consumer<ThemeController>(
                       builder: (context, themeController, _) {
                         return IconButton(
                           onPressed: () => themeController.toggleTheme(),
-                          tooltip: isDark ? 'الوضع النهاري' : 'الوضع الليلي',
+                          tooltip: context
+                              .tr(isDark ? 'الوضع النهاري' : 'الوضع الليلي'),
                           visualDensity: VisualDensity.compact,
                           icon: Icon(
                               isDark
@@ -301,8 +322,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final filters = [
       {'key': 'all', 'label': 'الكل', 'color': AppColors.primary},
       {
-        'key': 'processing',
+        'key': 'pending',
         'label': 'قيد المراجعة',
+        'color': const Color(0xFFF2994A)
+      },
+      {
+        'key': 'processing',
+        'label': 'قيد التجهيز',
         'color': const Color(0xFF2F80ED)
       },
       {'key': 'shipped', 'label': 'قيد الشحن', 'color': AppColors.primary},
@@ -328,8 +354,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
           final color = filter['color'] as Color;
 
           return ActionChip(
-            onPressed: () =>
-                setState(() => _selectedFilter = filter['key'] as String),
+            onPressed: () {
+              setState(() => _selectedFilter = filter['key'] as String);
+              _fillFilteredPage();
+            },
             label: AppText(filter['label'] as String),
             labelStyle: TextStyle(
               fontSize: 12,
@@ -364,19 +392,24 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
     final list = _filteredOrders;
     if (list.isEmpty) {
+      if (_paged.hasMore) return const LoadingIndicator();
       return const AppStateMessage(
         message: 'لا توجد طلبات مطابقة لهذه الحالة.',
         icon: Icons.receipt_long_outlined,
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 96),
-      itemCount: list.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        return _buildOrderCard(context, list[index]);
-      },
+    return NotificationListener<ScrollNotification>(
+      onNotification: _paged.onScroll,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 96),
+        itemCount: list.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          if (index == list.length) return PagedListFooter(list: _paged);
+          return _buildOrderCard(context, list[index]);
+        },
+      ),
     );
   }
 
@@ -579,7 +612,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerEnd,
                       child: AppText(
-                        '${order.total.toStringAsFixed(0)} ل.س',
+                        '${formatSyp(order.total)} ل.س',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,

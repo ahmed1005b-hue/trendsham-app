@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/theme.dart';
 import '../models/wallet_coupon.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/money.dart';
 
 /// بطاقة كوبون: شريط القيمة الملوّن (زمردي للمنصة، ذهبي للمتجر) ثم التفاصيل.
 class CouponTile extends StatelessWidget {
@@ -86,7 +87,7 @@ class CouponTile extends StatelessWidget {
                                     fontSize: 12, color: AppColors.muted)),
                           if (coupon.minOrderAmount > 0)
                             AppText(
-                                'للطلبات من ${coupon.minOrderAmount.toStringAsFixed(0)} ل.س',
+                                'للطلبات من ${formatSyp(coupon.minOrderAmount)} ل.س',
                                 style: const TextStyle(
                                     fontSize: 12, color: AppColors.muted)),
                           if (note != null)

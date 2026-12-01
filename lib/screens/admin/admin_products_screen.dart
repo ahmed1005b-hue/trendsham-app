@@ -5,7 +5,9 @@ import '../../config/theme.dart';
 import '../../models/product.dart';
 import '../../services/admin_service.dart';
 import '../../services/api_exception.dart';
+import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
+import '../../widgets/text_prompt_dialog.dart';
 
 class AdminProductsScreen extends StatefulWidget {
   final bool employeeMode;
@@ -18,9 +20,15 @@ class AdminProductsScreen extends StatefulWidget {
 
 class _AdminProductsScreenState extends State<AdminProductsScreen> {
   final AdminService _service = AdminService();
-  List<Product>? _products;
-  String? _error;
   String _filter = 'pending';
+  late final PagedList<Product> _paged = PagedList<Product>(
+    (page) => _service.pendingProducts(
+        filter: _filter, employeeMode: widget.employeeMode, page: page),
+    errorMessage: 'تعذّر تحميل المنتجات.',
+  )..addListener(_onPageChanged);
+
+  List<Product>? get _products => _paged.loaded ? _paged.items : null;
+  String? get _error => _paged.error;
 
   @override
   void initState() {
@@ -28,24 +36,27 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final products = await _service.pendingProducts(
-          filter: _filter, employeeMode: widget.employeeMode);
-      setState(() => _products = products);
-    } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } catch (_) {
-      setState(() => _error = 'تعذّر تحميل المنتجات.');
-    }
+  @override
+  void dispose() {
+    _paged.dispose();
+    super.dispose();
   }
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _load() => _paged.refresh();
+
+  /// بعد الموافقة أو الرفض يخرج المنتج من قائمة المعلّقة دون إعادة تحميل الصفحات.
+  void _removeLocally(Product product) => _paged
+      .replaceItems(_paged.items.where((p) => p.id != product.id).toList());
 
   Future<void> _approve(Product product) async {
     try {
       await _service.approveProduct(product.id,
           employeeMode: widget.employeeMode);
-      _load();
+      _removeLocally(product);
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -55,50 +66,37 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
   }
 
   Future<void> _reject(Product product) async {
-    final controller = TextEditingController();
-    await showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: AppText('رفض "${product.name}"'),
-        content: TextField(
-            controller: controller,
-            decoration: InputDecoration(
-                labelText:
-                    AppLocalizations.of(context).translate('سبب الرفض'))),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const AppText('إلغاء')),
-          ElevatedButton(
-            onPressed: () async {
-              if (controller.text.trim().isEmpty) return;
-              try {
-                await _service.rejectProduct(product.id, controller.text.trim(),
-                    employeeMode: widget.employeeMode);
-                if (ctx.mounted) Navigator.pop(ctx);
-                _load();
-              } on ApiException catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: AppText(e.message)));
-                }
-              }
-            },
-            child: const AppText('تأكيد الرفض'),
-          ),
-        ],
-      ),
+    final note = await showTextPrompt(
+      context,
+      title: 'رفض "${product.name}"',
+      label: 'سبب الرفض',
+      required: true,
     );
+    if (note == null || note.isEmpty) return;
+    try {
+      await _service.rejectProduct(product.id, note,
+          employeeMode: widget.employeeMode);
+      _removeLocally(product);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: AppText(e.message)));
+      }
+    }
   }
 
   Future<void> _edit(Product product) async {
     final name = TextEditingController(text: product.name);
     final description = TextEditingController(text: product.description ?? '');
     final price = TextEditingController(text: product.price.toStringAsFixed(2));
+    final comparePrice = TextEditingController(
+        text: product.compareAtPrice?.toStringAsFixed(2) ?? '');
+    final stockShown = product.stockQuantity;
     final stock = TextEditingController(text: product.stockQuantity.toString());
     final formKey = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(
+    final saved = await showDialogDisposing<bool>(
       context: context,
+      dispose: [name, description, price, comparePrice, stock],
       builder: (dialogContext) => AlertDialog(
         title: AppText('تعديل ${product.name}'),
         content: Form(
@@ -126,6 +124,15 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                   validator: (value) => (double.tryParse(value ?? '') ?? 0) <= 0
                       ? context.tr('سعر غير صالح')
                       : null,
+                ),
+                TextFormField(
+                  key: const ValueKey('employee-compare-price'),
+                  controller: comparePrice,
+                  decoration: InputDecoration(
+                      labelText: context.tr('السعر قبل الخصم'),
+                      helperText: context.tr('اختياري'),
+                      suffixText: context.tr('ل.س')),
+                  keyboardType: TextInputType.number,
                 ),
                 TextFormField(
                   controller: stock,
@@ -163,7 +170,9 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
           description: description.text.trim(),
           categoryId: product.category!.id,
           price: double.parse(price.text),
+          compareAtPrice: double.tryParse(comparePrice.text.trim()),
           stockQuantity: int.parse(stock.text),
+          stockShown: stockShown,
         );
         await _load();
       } on ApiException catch (e) {
@@ -173,10 +182,6 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
         }
       }
     }
-    name.dispose();
-    description.dispose();
-    price.dispose();
-    stock.dispose();
   }
 
   Future<void> _archive(Product product) async {
@@ -258,11 +263,14 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
           icon: Icons.inventory_2_outlined);
     }
 
-    return ListView.separated(
+    return NotificationListener<ScrollNotification>(
+      onNotification: _paged.onScroll,
+      child: ListView.separated(
       padding: const EdgeInsets.all(12),
-      itemCount: _products!.length,
+      itemCount: _products!.length + 1,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
+        if (index == _products!.length) return PagedListFooter(list: _paged);
         final product = _products![index];
         return Card(
           child: Padding(
@@ -325,6 +333,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
           ),
         );
       },
+      ),
     );
   }
 }

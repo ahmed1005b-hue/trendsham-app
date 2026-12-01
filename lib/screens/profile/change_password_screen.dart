@@ -40,8 +40,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           const SnackBar(content: AppText('تم تغيير كلمة السر.')));
       Navigator.of(context).pop();
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر تغيير كلمة السر.');
     } finally {
       if (mounted) setState(() => _isLoading = false);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/theme.dart';
+import '../l10n/app_localizations.dart';
 
 /// ويدجت تحريك الـ Shimmer الأساسي
 /// يقوم بعمل تأثير مسح ضوئي متحرك (Shimmer Wave Effect) يحاكي تحميل البيانات
@@ -298,7 +299,7 @@ class ListSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'جارٍ التحميل',
+      label: _loadingLabel(context),
       child: ShimmerLoading(
         child: ListView.separated(
           padding: padding,
@@ -342,7 +343,7 @@ class ProductDetailSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'جارٍ التحميل',
+      label: _loadingLabel(context),
       child: ShimmerLoading(
         child: ListView(
           physics: const NeverScrollableScrollPhysics(),
@@ -385,7 +386,7 @@ class StoreSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'جارٍ التحميل',
+      label: _loadingLabel(context),
       child: ShimmerLoading(
         child: ListView(
           physics: const NeverScrollableScrollPhysics(),
@@ -440,3 +441,9 @@ class _SkeletonGrid extends StatelessWidget {
     );
   }
 }
+
+/// «جارٍ التحميل» مترجماً، وبالعربية إن بُني الهيكل خارج Localizations (اختبارات).
+String _loadingLabel(BuildContext context) =>
+    Localizations.of<AppLocalizations>(context, AppLocalizations)
+        ?.translate('جارٍ التحميل') ??
+    'جارٍ التحميل';

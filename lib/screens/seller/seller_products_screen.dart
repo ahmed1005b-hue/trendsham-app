@@ -5,6 +5,7 @@ import '../../config/theme.dart';
 import '../../models/product.dart';
 import '../../services/seller_service.dart';
 import '../../services/api_exception.dart';
+import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
 import 'seller_product_form_screen.dart';
 
@@ -17,8 +18,13 @@ class SellerProductsScreen extends StatefulWidget {
 
 class _SellerProductsScreenState extends State<SellerProductsScreen> {
   final SellerService _service = SellerService();
-  List<Product>? _products;
-  String? _error;
+  late final PagedList<Product> _paged = PagedList<Product>(
+    (page) => _service.products(page: page),
+    errorMessage: 'تعذّر تحميل منتجاتك.',
+  )..addListener(_onPageChanged);
+
+  List<Product>? get _products => _paged.loaded ? _paged.items : null;
+  String? get _error => _paged.error;
 
   @override
   void initState() {
@@ -26,17 +32,17 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final products = await _service.products();
-      setState(() => _products = products);
-    } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } catch (_) {
-      setState(() => _error = 'تعذّر تحميل منتجاتك.');
-    }
+  @override
+  void dispose() {
+    _paged.dispose();
+    super.dispose();
   }
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _load() => _paged.refresh();
 
   Future<void> _delete(Product product) async {
     final confirmed = await showDialog<bool>(
@@ -60,7 +66,8 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
 
     try {
       await _service.deleteProduct(product.id);
-      _load();
+      _paged.replaceItems(
+          _paged.items.where((p) => p.id != product.id).toList());
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -106,11 +113,14 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
           message: 'لسا ما أضفت أي منتج.', icon: Icons.inventory_2_outlined);
     }
 
-    return ListView.separated(
+    return NotificationListener<ScrollNotification>(
+      onNotification: _paged.onScroll,
+      child: ListView.separated(
       padding: const EdgeInsets.all(12),
-      itemCount: _products!.length,
+      itemCount: _products!.length + 1,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
+        if (index == _products!.length) return PagedListFooter(list: _paged);
         final product = _products![index];
         return Card(
           child: ListTile(
@@ -168,6 +178,7 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
           ),
         );
       },
+      ),
     );
   }
 

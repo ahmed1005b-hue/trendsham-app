@@ -36,7 +36,8 @@ class CartService {
     );
   }
 
-  Future<void> add(int productId, {int quantity = 1, double? specialPrice, int? discountPercentage, int? variantId}) async {
+  /// السعر والخصم يحسبهما السيرفر من المنتج والعرض الفعّال؛ لا نرسلهما.
+  Future<void> add(int productId, {int quantity = 1, int? variantId}) async {
     final token = await _visitorTokens.getOrCreate();
     await _api.post(
       '/cart',
@@ -44,8 +45,6 @@ class CartService {
         'product_id': productId,
         'quantity': quantity,
         if (variantId != null) 'variant_id': variantId,
-        if (specialPrice != null) 'special_price': specialPrice,
-        if (discountPercentage != null) 'discount_percentage': discountPercentage,
       },
       headers: {'X-Store-Visitor-Token': token},
     );

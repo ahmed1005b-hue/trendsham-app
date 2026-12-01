@@ -28,10 +28,13 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
     setState(() => _error = null);
     try {
       final categories = await _service.categories();
+      if (!mounted) return;
       setState(() => _categories = categories);
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر تحميل الأقسام.');
     }
   }

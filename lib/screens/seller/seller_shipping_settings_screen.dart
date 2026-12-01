@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/api_exception.dart';
 import '../../services/store_shipping_service.dart';
 import '../../widgets/app_state_message.dart';
+import '../../utils/money.dart';
 
 /// إعدادات شحن المتجر (نفس صفحة الموقع): من يوصل الطلبات، وبكم لكل محافظة،
 /// والشحن المجاني، ومدة التجهيز والتوصيل، والاستلام من المحل، ودين المتجر.
@@ -24,7 +24,6 @@ class _SellerShippingSettingsScreenState
     extends State<SellerShippingSettingsScreen> {
   late final StoreShippingService _service =
       widget.service ?? StoreShippingService();
-  final _money = NumberFormat.decimalPattern('en');
   final _freeOver = TextEditingController();
   final _pickupAddress = TextEditingController();
   final _samePrice = TextEditingController();
@@ -203,7 +202,7 @@ class _SellerShippingSettingsScreenState
                     'المبلغ الذي عليك للمنصة (عمولات طلبات حصّلت ثمنها بنفسك)',
                     style: TextStyle(fontSize: 12, color: AppColors.muted)),
                 const SizedBox(height: 4),
-                AppText('${_money.format(st.debt)} ل.س',
+                AppText('${formatSyp(st.debt)} ل.س',
                     style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -213,7 +212,7 @@ class _SellerShippingSettingsScreenState
                     const AppText('الحد الأعلى المسموح:',
                         style: TextStyle(fontSize: 12, color: AppColors.muted)),
                     const SizedBox(width: 4),
-                    AppText('${_money.format(st.limit)} ل.س',
+                    AppText('${formatSyp(st.limit)} ل.س',
                         style: const TextStyle(
                             fontSize: 12, color: AppColors.muted)),
                   ]),

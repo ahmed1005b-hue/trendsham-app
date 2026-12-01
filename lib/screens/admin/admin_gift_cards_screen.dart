@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/admin_engagement_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
+import '../../utils/money.dart';
 
 /// بطاقات الهدايا للمدير (نفس صفحة الموقع): ما بيع، وما صُرف، وما بقي مستحقاً للعملاء.
 /// الأكواد نفسها لا تظهر للمدير.
@@ -22,7 +23,6 @@ class AdminGiftCardsScreen extends StatefulWidget {
 class _AdminGiftCardsScreenState extends State<AdminGiftCardsScreen> {
   late final AdminEngagementService _service =
       widget.service ?? AdminEngagementService();
-  final _money = NumberFormat.decimalPattern('en');
   final _search = TextEditingController();
   String? _status;
   GiftCardsPage? _page;
@@ -53,7 +53,7 @@ class _AdminGiftCardsScreenState extends State<AdminGiftCardsScreen> {
     }
   }
 
-  String _price(num? v) => '${_money.format(v ?? 0)} ل.س';
+  String _price(num? v) => '${formatSyp(v ?? 0)} ل.س';
 
   @override
   Widget build(BuildContext context) {

@@ -41,9 +41,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       );
       Navigator.of(context).popUntil((r) => r.isFirst);
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() =>
           _errorMessage = AppLocalizations.of(context).translate(e.message));
     } catch (_) {
+      if (!mounted) return;
       setState(() => _errorMessage = 'تعذّر الاتصال بالخادم.');
     } finally {
       if (mounted) setState(() => _isLoading = false);

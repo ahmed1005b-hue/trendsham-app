@@ -39,6 +39,10 @@ class PushService {
       return;
     }
 
+    // فتح التطبيق بالضغط على إشعار: نفتح شاشته بعد أول إطار، مستقلاً عن تسجيل الهاتف
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_handleInitialMessage());
+    });
     FirebaseMessaging.onMessage.listen(_onForeground);
     FirebaseMessaging.onMessageOpenedApp.listen(_openFromMessage);
     // ignore: deprecated_member_use
@@ -61,7 +65,6 @@ class PushService {
       if (token == null) return;
       _token = token;
       await _postToken(token);
-      await _handleInitialMessage();
     } catch (e) {
       debugPrint('تعذّر تسجيل الجهاز للإشعارات: $e');
     }
@@ -137,8 +140,12 @@ class PushService {
   Future<void> _handleInitialMessage() async {
     if (_initialHandled) return;
     _initialHandled = true;
-    final message = await FirebaseMessaging.instance.getInitialMessage();
-    if (message != null) _openFromMessage(message);
+    try {
+      final message = await FirebaseMessaging.instance.getInitialMessage();
+      if (message != null) _openFromMessage(message);
+    } catch (e) {
+      debugPrint('تعذّر قراءة الإشعار الذي فتح التطبيق: $e');
+    }
   }
 
   void _openFromMessage(RemoteMessage message) {
@@ -146,6 +153,12 @@ class PushService {
       message.data['screen']?.toString(),
       message.data['id']?.toString(),
     );
+  }
+
+  /// نص زر داخل SnackBar (لا يمر عبر AppText).
+  String _translate(String text) {
+    final context = NotificationRouter.navigatorKey.currentContext;
+    return context == null ? text : AppLocalizations.of(context).translate(text);
   }
 
   void _onForeground(RemoteMessage message) {
@@ -157,7 +170,7 @@ class PushService {
         content: AppText(title),
         duration: const Duration(seconds: 5),
         action: SnackBarAction(
-          label: 'عرض',
+          label: _translate('عرض'),
           onPressed: () => _openFromMessage(message),
         ),
       ),

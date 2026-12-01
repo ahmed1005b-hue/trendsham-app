@@ -359,7 +359,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
                 decoration: InputDecoration(
                   labelText: context.tr('كلمة السر'),
                   suffixIcon: IconButton(
-                    tooltip: _obscure ? 'إظهار كلمة السر' : 'إخفاء كلمة السر',
+                    tooltip: context.tr(_obscure ? 'إظهار كلمة السر' : 'إخفاء كلمة السر'),
                     icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),

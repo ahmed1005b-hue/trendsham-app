@@ -33,7 +33,8 @@ class _FakeSellerService extends SellerService {
   ];
 
   @override
-  Future<SellerOrdersPage> orders({String? query, String? view}) async {
+  Future<SellerOrdersPage> orders(
+      {String? query, String? view, int page = 1}) async {
     calls.add('list:${query ?? ''}:${view ?? ''}');
     return SellerOrdersPage(
         rows: _rows, counts: const {'all': 4, 'late': 1, 'new': 2});

@@ -10,6 +10,10 @@ double _toDouble(dynamic value, [double fallback = 0]) {
   return double.tryParse(value.toString()) ?? fallback;
 }
 
+List<String> _stringList(dynamic value) => value is List
+    ? value.map((e) => e.toString()).toList()
+    : const <String>[];
+
 bool _toBool(dynamic value, [bool fallback = false]) {
   if (value == null) return fallback;
   if (value is bool) return value;
@@ -115,6 +119,19 @@ class Shipment {
   final String? trackingNumber;
   final String? shippingCompany;
 
+  /// رقم شركة الشحن (المطابقة بالرقم لا بالاسم)
+  final int? shippingCompanyId;
+
+  /// اسم الحالة من الخادم بلغة المستخدم (إن أُرسل)
+  final String? serverStatusLabel;
+
+  /// للمدير والموظف: الحالات التي يقبلها الخادم الآن لهذا الطرد
+  final List<String> nextStatuses;
+
+  /// للزبون بعد التسليم: يقيّم هذا المتجر (مرة لكل متجر في الطلب)، أو تقييمه السابق
+  final bool canRateStore;
+  final int? storeRating;
+
   /// صفحة تتبع الطرد عند شركة الشحن (من الخادم، إن وضع المدير رابطاً للشركة)
   final String? trackingUrl;
   final DateTime? shippedAt;
@@ -143,6 +160,11 @@ class Shipment {
     required this.status,
     this.trackingNumber,
     this.shippingCompany,
+    this.shippingCompanyId,
+    this.serverStatusLabel,
+    this.nextStatuses = const [],
+    this.canRateStore = false,
+    this.storeRating,
     this.trackingUrl,
     this.shippedAt,
     this.deliveredAt,
@@ -177,7 +199,9 @@ class Shipment {
     'returned': 'مرتجع',
   };
 
-  String get statusLabel => labelFor(status, deliveryMode);
+  String get statusLabel => (serverStatusLabel?.isNotEmpty ?? false)
+      ? serverStatusLabel!
+      : labelFor(status, deliveryMode);
 
   /// الاستلام من المحل لا «يُشحن» بل يصبح جاهزاً للاستلام (نفس الخادم)
   static String labelFor(String status, String? mode) =>
@@ -199,6 +223,11 @@ class Shipment {
       expectedLabel: json['expected_label']?.toString(),
       trackingNumber: json['tracking_number']?.toString(),
       shippingCompany: json['shipping_company']?.toString(),
+      shippingCompanyId: _toInt(json['shipping_company_id']),
+      serverStatusLabel: json['status_label']?.toString(),
+      nextStatuses: _stringList(json['next_statuses']),
+      canRateStore: _toBool(json['can_rate_store']),
+      storeRating: _toInt(json['store_rating']),
       trackingUrl: json['tracking_url']?.toString(),
       shippedAt: json['shipped_at'] != null
           ? DateTime.tryParse(json['shipped_at'].toString())
@@ -272,6 +301,13 @@ class Order {
   /// لماذا لا يُؤرشف الآن (null = جاهز للأرشفة أو مؤرشف)
   final String? archiveBlocker;
 
+  /// للمدير والموظف: الحالات التي يقبلها الخادم الآن (StaffOrderStatusChanger)
+  final List<String> nextStatuses;
+
+  /// اسما الحالة وحالة الدفع من الخادم بلغة المستخدم (إن أُرسلا)
+  final String? serverStatusLabel;
+  final String? serverPaymentStatusLabel;
+
   Order({
     required this.id,
     required this.orderNumber,
@@ -297,6 +333,9 @@ class Order {
     this.createdAt,
     this.timeline = const [],
     this.archiveBlocker,
+    this.nextStatuses = const [],
+    this.serverStatusLabel,
+    this.serverPaymentStatusLabel,
   });
 
   static const Map<String, String> statusLabels = {
@@ -308,7 +347,9 @@ class Order {
     'cancelled': 'ملغي',
   };
 
-  String get statusLabel => statusLabels[status] ?? status;
+  String get statusLabel => (serverStatusLabel?.isNotEmpty ?? false)
+      ? serverStatusLabel!
+      : statusLabels[status] ?? status;
 
   /// خرجت بضاعة من الطلب: لا يُلغى بعدها (رفض استلام أو إرجاع). نفس قاعدة الخادم.
   bool get hasShipped =>
@@ -350,6 +391,9 @@ class Order {
   }
 
   String get paymentStatusLabel {
+    if (serverPaymentStatusLabel?.isNotEmpty ?? false) {
+      return serverPaymentStatusLabel!;
+    }
     switch ((paymentStatus ?? 'none').toLowerCase()) {
       case 'paid':
         return 'مدفوع';
@@ -424,6 +468,9 @@ class Order {
           .map((e) => OrderTimelineEvent.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
       archiveBlocker: json['archive_blocker']?.toString(),
+      nextStatuses: _stringList(json['next_statuses']),
+      serverStatusLabel: json['status_label']?.toString(),
+      serverPaymentStatusLabel: json['payment_status_label']?.toString(),
     );
   }
 }

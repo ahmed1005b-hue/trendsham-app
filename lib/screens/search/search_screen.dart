@@ -12,6 +12,7 @@ import '../../widgets/app_state_message.dart';
 import '../../widgets/shimmer_loading.dart';
 import '../product/product_detail_screen.dart';
 import '../store/store_screen.dart';
+import '../../utils/money.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({
@@ -117,9 +118,13 @@ class _SearchScreenState extends State<SearchScreen> {
       _loadRecentSearches();
     }
     if (query.isEmpty && !_hasFilters) {
+      // أي رد متأخر (بحث أو صفحة تالية) يصبح قديماً ولا يعيد نتائج ممسوحة
+      _searchSeq++;
       setState(() {
         _results = null;
         _suggestions = null;
+        _isLoading = false;
+        _loadingMore = false;
       });
       return;
     }
@@ -129,6 +134,8 @@ class _SearchScreenState extends State<SearchScreen> {
     } else {
       setState(() {
         _isLoading = true;
+        // صفحة تالية لبحث سابق ما زالت قيد التحميل: ردها سيُهمل، فلا تبقى معلّقة
+        _loadingMore = false;
         _error = null;
         if (!_hasFilters) _suggestions = null;
       });
@@ -538,6 +545,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 InkWell(
                   onTap: () async {
                     await SearchHistoryService.clearHistory();
+                    if (!mounted) return;
                     setState(() => _recentSearches = []);
                   },
                   child: Padding(
@@ -773,7 +781,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                 title: p.name ?? '',
                 trailing: p.price != null
-                    ? AppText('${p.price!.toStringAsFixed(0)} ل.س',
+                    ? AppText('${formatSyp(p.price!)} ل.س',
                         style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,

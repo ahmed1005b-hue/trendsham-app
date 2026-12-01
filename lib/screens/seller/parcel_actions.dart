@@ -5,6 +5,7 @@ import '../../models/order.dart';
 import '../../services/api_exception.dart';
 import '../../services/seller_service.dart';
 import '../../utils/file_share.dart';
+import '../../widgets/text_prompt_dialog.dart';
 
 /// خطوات طرد البائع المشتركة بين قائمة الطلبات وصفحة تفاصيل الطلب.
 
@@ -47,8 +48,9 @@ Future<bool> changeParcelStatus(BuildContext context, SellerService service,
   if (newStatus == 'shipped') {
     if (!context.mounted) return false;
     final controller = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showDialogDisposing<bool>(
       context: context,
+      dispose: [controller],
       builder: (ctx) => AlertDialog(
         title: const AppText('تم الشحن'),
         content: TextField(
@@ -69,7 +71,6 @@ Future<bool> changeParcelStatus(BuildContext context, SellerService service,
       ),
     );
     tracking = controller.text.trim();
-    controller.dispose();
     if (ok != true) return false;
   }
   try {

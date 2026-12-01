@@ -58,11 +58,15 @@ class _HeaderAction extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.unreadBadge = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+
+  /// جرس الإشعارات: يعرض عدد غير المقروء.
+  final bool unreadBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -71,11 +75,15 @@ class _HeaderAction extends StatelessWidget {
       onPressed: onTap,
       tooltip: AppLocalizations.of(context).translate(label),
       visualDensity: VisualDensity.compact,
-      icon: Icon(icon,
-          color: isDark ? const Color(0xFF8CCFB4) : AppColors.brandGreen,
-          size: 23),
+      icon: unreadBadge
+          ? UnreadNotificationsBadge(child: _icon(isDark))
+          : _icon(isDark),
     );
   }
+
+  Widget _icon(bool isDark) => Icon(icon,
+      color: isDark ? const Color(0xFF8CCFB4) : AppColors.brandGreen,
+      size: 23);
 }
 
 class _SectionHeading extends StatelessWidget {

@@ -64,9 +64,17 @@ class ArabicLiteral {
   final int line;
   final String value;
 
-  /// يُعرض عبر Text( مباشرة.
+  /// يُعرض عبر Text( مباشرة، أو يُمرَّر كنص لمعامل في عنصر Flutter جاهز
+  /// (Tab(text:) و tooltip: و labelText: و SnackBarAction/Semantics(label:)...) فلا يُترجم.
   final bool plainText;
 }
+
+/// معاملات نصية في عناصر Flutter الجاهزة: النص العربي فيها لا يمر عبر الترجمة.
+final _builtInStringParam = RegExp(
+  r'(?:\bTab\(\s*text\s*:\s*$)'
+  r'|(?:\b(?:tooltip|hintText|labelText|helperText|errorText|semanticLabel|semanticsLabel)\s*:\s*[^,;(){}]*$)'
+  r'|(?:\b(?:SnackBarAction|Semantics|BottomNavigationBarItem|NavigationDestination)\([^;{}()]*\blabel\s*:\s*$)',
+);
 
 List<ArabicLiteral> extractArabicLiterals(String path, String src) {
   final out = <ArabicLiteral>[];
@@ -186,7 +194,8 @@ List<ArabicLiteral> extractArabicLiterals(String path, String src) {
     }
     if (_arabic.hasMatch(value)) {
       final before = src.substring(start < 120 ? 0 : start - 120, start);
-      final plain = RegExp(r'(?<![A-Za-z_])Text\(\s*$').hasMatch(before);
+      final plain = RegExp(r'(?<![A-Za-z_])Text\(\s*$').hasMatch(before) ||
+          _builtInStringParam.hasMatch(before);
       // سجلات المطوّر لا تظهر للمستخدم
       if (RegExp(r'(debugPrint|print|log)\(\s*$').hasMatch(before)) {
         i = end;
@@ -249,7 +258,7 @@ void main() {
         for (final lit in extractArabicLiterals(rel, file.readAsStringSync())) {
           if (_isNotUi(lit.value) || ignored.contains('$rel:${lit.value}')) continue;
           if (lit.plainText) {
-            problems.add('$rel:${lit.line} uses Text() — use AppText(): ${lit.value}');
+            problems.add('$rel:${lit.line} uses Text() or a built-in widget param — use AppText()/context.tr: ${lit.value}');
           }
           final sample = _sample(lit.value);
           if (!arabic.hasMatch(sample)) continue; // كله متغيرات: تُفحص النصوص الداخلية وحدها

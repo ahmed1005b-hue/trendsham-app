@@ -6,6 +6,7 @@ import '../../services/api_exception.dart';
 import '../../services/seller_return_service.dart';
 import '../../widgets/app_state_message.dart';
 import 'seller_return_detail_screen.dart';
+import '../../utils/money.dart';
 
 /// حالات طلب الإرجاع للتصفية (المفاتيح كما يقبلها السيرفر).
 const _statusFilters = <(String?, String)>[
@@ -185,7 +186,7 @@ class _SellerReturnsScreenState extends State<SellerReturnsScreen> {
                     AppText(r.reasonLabel,
                         style: const TextStyle(
                             fontSize: 12, color: AppColors.muted)),
-                    AppText('${r.refundAmount.toStringAsFixed(0)} ل.س',
+                    AppText('${formatSyp(r.refundAmount)} ل.س',
                         style: const TextStyle(fontSize: 12)),
                   ],
                 ),

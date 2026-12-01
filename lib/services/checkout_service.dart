@@ -4,6 +4,7 @@ import '../models/order.dart';
 import '../models/wallet_coupon.dart';
 import 'api_client.dart';
 import 'loyalty_service.dart';
+import '../models/page_result.dart';
 
 /// طرد متجر واحد في الطلب: من يوصله، وأجرته، ومتى يصل.
 class CheckoutParcel {
@@ -186,10 +187,13 @@ class CheckoutService {
     String? governorate,
     String? shippingAddress,
     Set<int> pickupStores = const {},
+    int usePoints = 0,
   }) async {
     final stores = pickupStores.toList();
     final data = await _api.get('/checkout/summary', query: {
       'delivery_method': deliveryMethod,
+      // الخادم يحسب النقاط المستبدلة وما سيُكسب بعدها (loyalty.points_used / will_earn)
+      if (usePoints > 0) 'use_points': usePoints,
       if (couponId != null) 'customer_coupon_id': couponId,
       if (governorate != null) 'shipping_governorate': governorate,
       if (governorate == null && (shippingAddress ?? '').trim().isNotEmpty)
@@ -243,9 +247,10 @@ class CheckoutService {
 class OrderService {
   final ApiClient _api = ApiClient();
 
-  Future<List<Order>> list() async {
-    final data = await _api.get('/orders');
-    return (data['data'] as List).map((o) => Order.fromJson(o)).toList();
+  /// صفحة من طلباتي (السيرفر يرسل 10 في الصفحة).
+  Future<PageResult<Order>> list({int page = 1}) async {
+    final data = await _api.get('/orders', query: {'page': page});
+    return PageResult.fromJson(data, Order.fromJson, page: page);
   }
 
   Future<Order> show(int id) async {

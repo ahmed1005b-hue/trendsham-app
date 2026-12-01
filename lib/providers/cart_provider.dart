@@ -26,6 +26,9 @@ class CartProvider extends ChangeNotifier {
   /// كم ينقص لأول نقطة
   double get pointsMissing => _pointsSpend == null ? 0 : (_pointsSpend! - total).clamp(0, double.infinity);
   int get itemCount => _items.fold(0, (sum, item) => sum + item.quantity);
+
+  /// سطر غير متاح يمنع إتمام الشراء حتى يُحذف أو يتوفر.
+  bool get hasUnavailableItems => _items.any((item) => !item.available);
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -47,8 +50,8 @@ class CartProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> add(int productId, {int quantity = 1, double? specialPrice, int? discountPercentage, int? variantId}) async {
-    await _cartService.add(productId, quantity: quantity, specialPrice: specialPrice, discountPercentage: discountPercentage, variantId: variantId);
+  Future<void> add(int productId, {int quantity = 1, int? variantId}) async {
+    await _cartService.add(productId, quantity: quantity, variantId: variantId);
     await load();
   }
 

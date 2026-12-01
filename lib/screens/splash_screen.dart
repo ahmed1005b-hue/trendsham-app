@@ -50,13 +50,18 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!mounted) return;
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => auth.isLoggedIn
-            ? roleHomeScreen(auth.user!.role)
-            : const MainScreen(),
-      ),
+    // نستبدل صفحة البداية نفسها لا الصفحة العليا: شاشة فتحها إشعار أثناء التحميل تبقى ظاهرة
+    final ownRoute = ModalRoute.of(context);
+    final next = MaterialPageRoute<void>(
+      builder: (_) => auth.isLoggedIn
+          ? roleHomeScreen(auth.user!.role)
+          : const MainScreen(),
     );
+    if (ownRoute == null) {
+      Navigator.of(context).pushReplacement(next);
+    } else {
+      Navigator.of(context).replace(oldRoute: ownRoute, newRoute: next);
+    }
   }
 
   @override

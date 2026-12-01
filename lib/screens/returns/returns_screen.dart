@@ -6,6 +6,7 @@ import '../../services/api_exception.dart';
 import '../../services/return_service.dart';
 import '../../widgets/app_state_message.dart';
 import 'return_detail_screen.dart';
+import '../../utils/money.dart';
 
 /// قائمة طلبات الإرجاع للعميل.
 class ReturnsScreen extends StatefulWidget {
@@ -131,7 +132,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
                     AppText(r.reasonLabel,
                         style: const TextStyle(
                             fontSize: 12, color: AppColors.muted)),
-                    AppText('${r.refundAmount.toStringAsFixed(0)} ل.س',
+                    AppText('${formatSyp(r.refundAmount)} ل.س',
                         style: const TextStyle(fontSize: 12)),
                   ],
                 ),

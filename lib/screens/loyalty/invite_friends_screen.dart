@@ -8,6 +8,7 @@ import '../../services/api_exception.dart';
 import '../../services/loyalty_service.dart';
 import '../../services/referral_service.dart';
 import '../../widgets/shimmer_loading.dart';
+import '../../utils/money.dart';
 
 /// «دعوة صديق»: الكود والرابط للمشاركة، إدخال كود صديق، ومن انضم بدعوتك.
 class InviteFriendsScreen extends StatefulWidget {
@@ -234,7 +235,7 @@ class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
           const AppText('2. يسجّل صديقك ويُدخل كودك قبل أول طلب له.',
               style: TextStyle(fontSize: 13)),
           AppText(
-            '3. عندما يصله أول طلب بقيمة ${s.minOrder.toStringAsFixed(0)} ل.س أو أكثر، تُضاف ${pointsLabel(s.rewardPoints)} لك وله.',
+            '3. عندما يصله أول طلب بقيمة ${formatSyp(s.minOrder)} ل.س أو أكثر، تُضاف ${pointsLabel(s.rewardPoints)} لك وله.',
             style: const TextStyle(fontSize: 13),
           ),
         ]),

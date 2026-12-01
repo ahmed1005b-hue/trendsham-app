@@ -6,10 +6,12 @@ import '../../config/theme.dart';
 import '../../models/cart_item.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../services/api_exception.dart';
 import '../../utils/auth_prompt.dart';
 import '../checkout/checkout_screen.dart';
 import '../../widgets/shimmer_loading.dart';
 import '../../l10n/app_localizations.dart';
+import '../../utils/money.dart';
 
 class CartScreen extends StatefulWidget {
   final bool embedded;
@@ -291,6 +293,27 @@ class _CartItemTile extends StatelessWidget {
                                 fontWeight: FontWeight.bold),
                           ),
                         ),
+                      if (!item.available)
+                        Padding(
+                          key: ValueKey('cart-unavailable-${item.id}'),
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.error_outline,
+                                  size: 14, color: AppColors.danger),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: AppText(
+                                  item.unavailableReason ?? 'غير متاح حالياً',
+                                  style: const TextStyle(
+                                      color: AppColors.danger,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (item.variant?.label != null &&
                           item.variant!.label!.isNotEmpty)
                         Padding(
@@ -326,7 +349,7 @@ class _CartItemTile extends StatelessWidget {
                             children: [
                               if (isDiscounted)
                                 AppText(
-                                  '${item.originalUnitPrice.toStringAsFixed(0)} ${cart.currency}',
+                                  '${formatSyp(item.originalUnitPrice)} ${cart.currency}',
                                   style: TextStyle(
                                     color: colorScheme.onSurfaceVariant,
                                     fontSize: 12,
@@ -334,7 +357,7 @@ class _CartItemTile extends StatelessWidget {
                                   ),
                                 ),
                               AppText(
-                                '${item.unitPrice.toStringAsFixed(0)} ${cart.currency}',
+                                '${formatSyp(item.unitPrice)} ${cart.currency}',
                                 style: TextStyle(
                                   color: isDark
                                       ? AppColors.gold
@@ -347,8 +370,8 @@ class _CartItemTile extends StatelessWidget {
                           ),
                           _QuantitySelector(
                             quantity: item.quantity,
-                            onChanged: (val) =>
-                                cart.updateQuantity(item.id, val),
+                            onChanged: (val) => _run(context,
+                                () => cart.updateQuantity(item.id, val)),
                           ),
                         ],
                       ),
@@ -363,18 +386,49 @@ class _CartItemTile extends StatelessWidget {
     );
   }
 
-  void _confirmDelete(BuildContext context, CartProvider cart) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  /// ينفّذ تعديل السلة ويعرض رسالة السيرفر إن فشل (مثل: الكمية غير متوفرة).
+  static Future<bool> _run(
+      BuildContext context, Future<void> Function() action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    try {
+      await action();
+      return true;
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.translate(e.message))));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(l10n.translate('تعذّر تحديث السلة، حاول مرة أخرى.'))));
+    }
+    return false;
+  }
+
+  Future<void> _confirmDelete(BuildContext context, CartProvider cart) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final removed = await _run(context, () => cart.remove(item.id));
+    if (!removed) return;
+    messenger.showSnackBar(
       SnackBar(
-        content: AppText('تم حذف ${item.product.name}'),
+        content: Text(l10n.translate('تم حذف ${item.product.name}')),
         action: SnackBarAction(
-          label: 'تراجع',
-          onPressed: () => cart.add(item.product.id,
-              quantity: item.quantity, variantId: item.variantId),
+          label: l10n.translate('تراجع'),
+          onPressed: () async {
+            try {
+              await cart.add(item.product.id,
+                  quantity: item.quantity, variantId: item.variantId);
+            } on ApiException catch (e) {
+              messenger.showSnackBar(
+                  SnackBar(content: Text(l10n.translate(e.message))));
+            } catch (_) {
+              messenger.showSnackBar(SnackBar(
+                  content: Text(
+                      l10n.translate('تعذّر تحديث السلة، حاول مرة أخرى.'))));
+            }
+          },
         ),
       ),
     );
-    cart.remove(item.id);
   }
 }
 
@@ -474,7 +528,7 @@ class _CartSummary extends StatelessWidget {
                         color: Colors.green, size: 18),
                     const SizedBox(width: 8),
                     AppText(
-                      'لقد وفرت ${savings.toStringAsFixed(0)} ${cart.currency} في هذه الطلبية!',
+                      'لقد وفرت ${formatSyp(savings)} ${cart.currency} في هذه الطلبية!',
                       style: TextStyle(
                           color: isDark ? Colors.greenAccent : Colors.green,
                           fontSize: 12,
@@ -488,7 +542,7 @@ class _CartSummary extends StatelessWidget {
               children: [
                 AppText('المجموع الفرعي',
                     style: TextStyle(color: colorScheme.onSurfaceVariant)),
-                AppText('${subtotal.toStringAsFixed(0)} ${cart.currency}',
+                AppText('${formatSyp(subtotal)} ${cart.currency}',
                     style: TextStyle(color: colorScheme.onSurface)),
               ],
             ),
@@ -498,7 +552,7 @@ class _CartSummary extends StatelessWidget {
               children: [
                 AppText('الخصومات',
                     style: TextStyle(color: colorScheme.onSurfaceVariant)),
-                AppText('- ${savings.toStringAsFixed(0)} ${cart.currency}',
+                AppText('- ${formatSyp(savings)} ${cart.currency}',
                     style: const TextStyle(color: Colors.green)),
               ],
             ),
@@ -512,7 +566,7 @@ class _CartSummary extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                         color: colorScheme.onSurface)),
                 AppText(
-                  '${cart.total.toStringAsFixed(0)} ${cart.currency}',
+                  '${formatSyp(cart.total)} ${cart.currency}',
                   style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -530,20 +584,32 @@ class _CartSummary extends StatelessWidget {
                     child: AppText(
                       cart.willEarnPoints! > 0
                           ? 'ستكسب ${pointsLabel(cart.willEarnPoints!)} عند استلام الطلب'
-                          : 'أضف ${cart.pointsMissing.toStringAsFixed(0)} ${cart.currency} لتكسب أول نقطة',
+                          : 'أضف ${formatSyp(cart.pointsMissing)} ${cart.currency} لتكسب أول نقطة',
                       style: const TextStyle(color: Color(0xFF9A7425), fontSize: 13),
                     ),
                   ),
                 ]),
               ),
             const SizedBox(height: 20),
+            if (cart.hasUnavailableItems)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: AppText(
+                  'احذف المنتجات غير المتاحة من السلة لإتمام الشراء.',
+                  style: TextStyle(color: AppColors.danger, fontSize: 13),
+                ),
+              ),
             SizedBox(
               width: double.infinity,
               height: 54,
               child: ElevatedButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CheckoutScreen()),
-                ),
+                key: const ValueKey('cart-checkout'),
+                onPressed: cart.hasUnavailableItems
+                    ? null
+                    : () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const CheckoutScreen()),
+                        ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor:
                       isDark ? AppColors.brandGreenLight : AppColors.primary,

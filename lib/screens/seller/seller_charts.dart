@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../utils/money.dart';
 
 /// بطاقة مخطط المبيعات (أسبوعي 14 يوم / شهري 12 شهر) مع تبديل بين الوضعين.
 class SalesChartCard extends StatefulWidget {
@@ -214,7 +215,7 @@ class _SalesChartCardState extends State<SalesChartCard> {
                           getTooltipItems: (touched) => touched
                               .map(
                                 (spot) => LineTooltipItem(
-                                  '${spot.y.toStringAsFixed(0)} ل.س',
+                                  '${formatSyp(spot.y)} ل.س',
                                   const TextStyle(
                                     color: Colors.white,
                                     fontSize: 11,

@@ -311,6 +311,17 @@ class _SellerCouponsScreenState extends State<SellerCouponsScreen> {
                     label: AppText(
                         coupon.status == 'active' ? 'إيقاف مؤقت' : 'تشغيل'),
                   ),
+                TextButton.icon(
+                  key: ValueKey('stats-${coupon.id}'),
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) =>
+                        CouponStatsSheet(future: _service.stats(coupon.id)),
+                  ),
+                  icon: const Icon(Icons.bar_chart_rounded, size: 18),
+                  label: const AppText('الإحصاءات'),
+                ),
                 if (coupon.canDelete)
                   TextButton.icon(
                     key: ValueKey('delete-${coupon.id}'),
@@ -323,6 +334,74 @@ class _SellerCouponsScreenState extends State<SellerCouponsScreen> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// إحصاءات الكوبون وآخر الطلبات التي استُخدم فيها.
+class CouponStatsSheet extends StatelessWidget {
+  const CouponStatsSheet({super.key, required this.future});
+
+  final Future<SellerCouponStats> future;
+
+  @override
+  Widget build(BuildContext context) {
+    String money(double v) => '${v.toStringAsFixed(0)} ${context.tr('ل.س')}';
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: FutureBuilder<SellerCouponStats>(
+          future: future,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              final error = snapshot.error;
+              return AppText(error is ApiException
+                  ? error.message
+                  : 'تعذّر تحميل الإحصاءات.');
+            }
+            if (!snapshot.hasData) {
+              return const SizedBox(
+                  height: 120,
+                  child: Center(child: CircularProgressIndicator()));
+            }
+            final stats = snapshot.data!;
+            Widget row(String label, String value) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [AppText(label), Text(value)],
+                  ),
+                );
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AppText('الإحصاءات',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 8),
+                row('جُمع', '${stats.issued}'),
+                row('استُخدم', '${stats.redeemed}'),
+                row('إجمالي الخصم', money(stats.discountTotal)),
+                row('مبيعات بالكوبون', money(stats.salesTotal)),
+                const Divider(height: 20),
+                const AppText('آخر الطلبات',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                if (stats.recentOrders.isEmpty)
+                  const AppText('لم يُستخدم في أي طلب بعد.',
+                      style: TextStyle(color: AppColors.muted))
+                else
+                  for (final order in stats.recentOrders)
+                    row(
+                        '${order.orderNumber} · ${context.tr(order.statusLabel)}'
+                        '${order.reversed ? ' (${context.tr('أُلغي الخصم')})' : ''}',
+                        money(order.saving)),
+              ],
+            );
+          },
         ),
       ),
     );

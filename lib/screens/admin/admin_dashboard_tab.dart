@@ -29,6 +29,7 @@ import 'admin_gift_cards_screen.dart';
 import 'admin_loyalty_screen.dart';
 import 'admin_returns_screen.dart';
 import 'admin_seller_coupons_screen.dart';
+import '../../utils/money.dart';
 
 class AdminDashboardTab extends StatefulWidget {
   const AdminDashboardTab({super.key, this.service});
@@ -54,10 +55,13 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
     setState(() => _error = null);
     try {
       final data = await _service.dashboard();
+      if (!mounted) return;
       setState(() => _data = data);
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر تحميل الإحصائيات.');
     }
   }
@@ -103,12 +107,12 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
       ),
       (
         'إجمالي المبيعات',
-        '${_data!['total_sales'].toStringAsFixed(0)} ل.س',
+        '${formatSyp(_data!['total_sales'])} ل.س',
         Icons.trending_up
       ),
       (
         'عمولة المنصة',
-        '${_data!['total_commission'].toStringAsFixed(0)} ل.س',
+        '${formatSyp(_data!['total_commission'])} ل.س',
         Icons.account_balance
       ),
     ];

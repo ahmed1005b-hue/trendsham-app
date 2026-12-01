@@ -13,6 +13,7 @@ import 'screens/auth/login_screen.dart';
 import 'services/push_service.dart';
 import 'utils/notification_router.dart';
 import 'utils/role_router.dart';
+import 'utils/session_expiry.dart';
 import 'widgets/consent_banner.dart';
 import 'theme/theme_switcher.dart';
 import 'services/app_update.dart';
@@ -26,11 +27,14 @@ Future<void> main() async {
   // الترجمات قبل أول إطار: لا تظهر الواجهة لحظةً بالعربية ثم تتبدّل
   await L10nCatalog.load();
   await PushService.instance.init();
+  final auth = AuthProvider();
+  // رد 401 من السيرفر ← إغلاق الجلسة محلياً وفتح شاشة الدخول
+  SessionExpiryHandler(auth, NotificationRouter.navigatorKey).install();
 
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: themeController),
@@ -70,7 +74,11 @@ class TrendShamApp extends StatelessWidget {
             return Stack(
               children: [
                 RepaintBoundary(
-                  child: themed,
+                  // فوق الـ Navigator: تنقّل شاشة البداية لا يزيل التحديث الإجباري
+                  child: AppUpdateGate(
+                    navigatorKey: NotificationRouter.navigatorKey,
+                    child: themed,
+                  ),
                 ),
                 const Positioned(
                   left: 0,
@@ -84,7 +92,7 @@ class TrendShamApp extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: themeController.themeMode,
-          home: const AppUpdateGate(child: RootRouter()),
+          home: const RootRouter(),
         );
       },
     );

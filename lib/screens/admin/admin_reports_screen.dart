@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../../l10n/app_localizations.dart';
+import '../../utils/money.dart';
 import '../../config/theme.dart';
 import '../../models/order.dart';
 import '../../services/admin_operations_service.dart';
@@ -44,7 +45,7 @@ class DateRangeBar extends StatelessWidget {
 }
 
 String formatMoney(num? value) =>
-    '${NumberFormat('#,##0.##').format(value ?? 0)} ل.س';
+    '${formatSyp(value)} ل.س';
 
 class AdminReportsScreen extends StatefulWidget {
   const AdminReportsScreen({super.key, this.service});

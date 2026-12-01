@@ -76,7 +76,7 @@ class _SellerDailyDealsScreenState extends State<SellerDailyDealsScreen> {
               (p) => {
                 'id': (p['id'] as num).toInt(),
                 'name': p['name'] as String? ?? '',
-                'price': (p['price'] as num?)?.toDouble() ?? 0,
+                'price': (p['price'] as num?)?.toDouble() ?? 0.0,
               },
             )
             .toList(),
@@ -454,7 +454,7 @@ class _DealFormSheetState extends State<_DealFormSheet> {
                       (p) => DropdownMenuItem(
                         value: p['id'] as int,
                         child: AppText(
-                          '${p['name']} (${(p['price'] as double).toStringAsFixed(0)} ل.س)',
+                          '${p['name']} (${(p['price'] as num).toStringAsFixed(0)} ل.س)',
                         ),
                       ),
                     )

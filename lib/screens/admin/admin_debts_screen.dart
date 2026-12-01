@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/admin_review_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
+import '../../utils/money.dart';
 
 /// ديون المتاجر للمنصة (نفس صفحة الموقع): متاجر وصّلت بنفسها وحصّلت المال نقداً
 /// فبقيت عليها العمولة. يسجّل المدير ما يسدّده المتجر فيعود رصيده.
@@ -22,7 +22,6 @@ class AdminDebtsScreen extends StatefulWidget {
 class _AdminDebtsScreenState extends State<AdminDebtsScreen> {
   late final AdminReviewService _service =
       widget.service ?? AdminReviewService();
-  final _money = NumberFormat.decimalPattern('en');
   StoreDebtsPage? _page;
   String? _error;
 
@@ -44,7 +43,7 @@ class _AdminDebtsScreenState extends State<AdminDebtsScreen> {
     }
   }
 
-  String _price(double v) => '${_money.format(v)} ل.س';
+  String _price(double v) => '${formatSyp(v)} ل.س';
 
   Future<void> _pay(StoreDebt d) async {
     final message = await showDialog<String>(

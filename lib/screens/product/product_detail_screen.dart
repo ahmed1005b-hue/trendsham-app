@@ -26,6 +26,7 @@ import '../../utils/auth_prompt.dart';
 import '../../widgets/fly_to_cart.dart';
 import '../store/store_screen.dart';
 import '../../widgets/shimmer_loading.dart';
+import '../../utils/money.dart';
 
 part 'product_detail_reviews.dart';
 
@@ -112,7 +113,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   String get _formattedTotalPrice {
     final total = _effectiveUnitPrice * _selectedQuantity;
-    return '${total.toStringAsFixed(0)} ل.س';
+    return '${formatSyp(total)} ل.س';
   }
 
   @override
@@ -170,8 +171,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         }
       }
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر تحميل المنتج.');
     }
   }
@@ -320,9 +323,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       final variant = _selectedVariant;
       await context.read<CartProvider>().add(_product!.id,
           quantity: qty,
-          specialPrice:
-              _product!.displayPrice + (variant?.priceAdjustment ?? 0),
-          discountPercentage: _product!.displayDiscountPercentage,
           variantId: variant?.id);
       if (!mounted) return;
       await FlyToCart.run(
@@ -377,6 +377,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
     try {
       final favorited = await _favoriteService.toggle(_product!.id);
+      if (!mounted) return;
       setState(() {
         _product = _product!.copyWith(isFavorited: favorited);
       });
@@ -429,9 +430,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ? AppColors.danger
                     : (isDark ? const Color(0xFF8CCFB4) : AppColors.brandGreen),
                 onPressed: _toggleFavorite,
-                tooltip: product.isFavorited
+                tooltip: context.tr(product.isFavorited
                     ? 'إزالة من المفضلة'
-                    : 'إضافة إلى المفضلة',
+                    : 'إضافة إلى المفضلة'),
               ),
               Container(
                 key: _cartIconKey,
@@ -761,7 +762,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       AppText(
-                        '${_effectiveUnitPrice.toStringAsFixed(0)} ل.س',
+                        '${formatSyp(_effectiveUnitPrice)} ل.س',
                         style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w900,

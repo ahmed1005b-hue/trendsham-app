@@ -85,7 +85,7 @@ void main() {
             onTap: () {},
             onAddToCart: onAdd == null
                 ? null
-                : (_, __, {specialPrice, discountPercentage}) => onAdd(),
+                : (_, __) => onAdd(),
           ),
         ),
       ),
@@ -150,7 +150,7 @@ void main() {
                   key: ValueKey('card-${product.id}'),
                   product: product,
                   onTap: () {},
-                  onAddToCart: (_, __, {specialPrice, discountPercentage}) {},
+                  onAddToCart: (_, __) {},
                 ),
             ],
           ),

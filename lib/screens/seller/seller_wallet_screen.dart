@@ -11,6 +11,8 @@ import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
 import 'seller_payment_methods_screen.dart';
 import 'seller_shipping_settings_screen.dart';
+import '../../utils/money.dart';
+import '../../utils/withdrawal_receipt.dart';
 
 class SellerWalletScreen extends StatefulWidget {
   final int? sellerId;
@@ -45,11 +47,11 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
       final data = widget.sellerId == null
           ? await _service.wallet()
           : await _adminService.sellerWallet(widget.sellerId!);
-      setState(() => _data = data);
+      if (mounted) setState(() => _data = data);
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'تعذّر تحميل المحفظة: $e');
+      if (mounted) setState(() => _error = 'تعذّر تحميل المحفظة: $e');
     }
   }
 
@@ -91,69 +93,20 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
   }
 
   Future<void> _showWithdrawDialog() async {
-    final controller = TextEditingController();
-
-    await showDialog(
+    final data = _data;
+    if (data == null) return;
+    final sent = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const AppText('طلب سحب أرباح'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppText(
-              _data?['default_method'] is Map
-                  ? 'سيُحوَّل المبلغ إلى: ${_data!['default_method']['provider']} ${_data!['default_method']['masked_number']}'
-                  : 'أضف طريقة استلام أولاً من أيقونة البطاقة أعلى الشاشة.',
-              style: const TextStyle(fontSize: 13, color: AppColors.muted),
-            ),
-            if (((_data?['min_withdrawal'] ?? 0) as num) > 0)
-              AppText(
-                'أقل مبلغ للسحب: ${(_data!['min_withdrawal'] as num).toStringAsFixed(0)} ل.س',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText:
-                    AppLocalizations.of(context).translate('المبلغ (ل.س)'),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const AppText('إلغاء')),
-          ElevatedButton(
-            onPressed: () async {
-              final amount = double.tryParse(controller.text);
-              if (amount == null || amount <= 0) return;
-
-              try {
-                await _service.requestWithdrawal(amount);
-                if (ctx.mounted) Navigator.pop(ctx);
-                _load();
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: AppText(
-                            'تم إرسال طلب السحب، بانتظار موافقة الإدارة.')),
-                  );
-                }
-              } on ApiException catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: AppText(e.message)));
-                }
-              }
-            },
-            child: const AppText('إرسال'),
-          ),
-        ],
+      builder: (_) => _WithdrawDialog(
+        data: data,
+        submit: (amount) => _service.requestWithdrawal(amount),
       ),
+    );
+    if (sent != true || !mounted) return;
+    _load();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+          content: AppText('تم إرسال طلب السحب، بانتظار موافقة الإدارة.')),
     );
   }
 
@@ -194,7 +147,7 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
                   children: [
                     pw.Text('Current Balance:',
                         style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-                    pw.Text('${balance.toStringAsFixed(0)} SYP',
+                    pw.Text('${formatSyp(balance)} SYP',
                         style: pw.TextStyle(
                             fontWeight: pw.FontWeight.bold, fontSize: 16)),
                   ],
@@ -235,7 +188,7 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
                           ],
                         ),
                         pw.Text(
-                          '${tx.type == 'credit' ? '+' : '-'}${tx.amount.toStringAsFixed(0)} SYP',
+                          '${tx.type == 'credit' ? '+' : '-'}${formatSyp(tx.amount)} SYP',
                           style: pw.TextStyle(
                             fontWeight: pw.FontWeight.bold,
                             fontSize: 12,
@@ -345,8 +298,7 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
                         AppText(
                           context.tr('عليك :amount ل.س للمنصة.').replaceAll(
                               ':amount',
-                              NumberFormat.decimalPattern('en')
-                                  .format(-balance)),
+                              formatSyp(-balance)),
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 4),
@@ -377,7 +329,7 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
                     style: TextStyle(color: AppColors.muted)),
                 const SizedBox(height: 4),
                 AppText(
-                  '${_data!['balance'].toStringAsFixed(0)} ل.س',
+                  '${formatSyp(_data!['balance'])} ل.س',
                   style: const TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
@@ -394,7 +346,7 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
                 if (_data!['pending_withdrawals'] > 0) ...[
                   const SizedBox(height: 8),
                   AppText(
-                    'لديك ${_data!['pending_withdrawals'].toStringAsFixed(0)} ل.س ضمن طلبات سحب معلّقة',
+                    'لديك ${formatSyp(_data!['pending_withdrawals'])} ل.س ضمن طلبات سحب معلّقة',
                     style:
                         const TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
@@ -402,7 +354,7 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
                 if (widget.sellerId == null && _data!['available'] != null) ...[
                   const SizedBox(height: 4),
                   AppText(
-                    'المتاح للسحب الآن: ${(_data!['available'] as double).toStringAsFixed(0)} ل.س',
+                    'المتاح للسحب الآن: ${formatSyp((_data!['available'] as double))} ل.س',
                     style: const TextStyle(
                         fontSize: 13,
                         color: AppColors.emerald,
@@ -414,7 +366,7 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
                     ((_data!['held_for_returns'] as double?) ?? 0) > 0) ...[
                   const SizedBox(height: 4),
                   AppText(
-                    'محجوز حتى تنتهي مدة الإرجاع: ${(_data!['held_for_returns'] as double).toStringAsFixed(0)} ل.س',
+                    'محجوز حتى تنتهي مدة الإرجاع: ${formatSyp((_data!['held_for_returns'] as double))} ل.س',
                     key: const ValueKey('wallet-held-for-returns'),
                     style:
                         const TextStyle(fontSize: 12, color: AppColors.muted),
@@ -492,13 +444,13 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
                           const SizedBox(height: 6),
                           _statementDetail(
                             'المبلغ',
-                            '${tx.amount.toStringAsFixed(0)} ل.س',
+                            '${formatSyp(tx.amount)} ل.س',
                             valueColor: color,
                           ),
                           const SizedBox(height: 2),
                           _statementDetail(
                             'الرصيد بعد الحركة',
-                            '${tx.balanceAfter.toStringAsFixed(0)} ل.س',
+                            '${formatSyp(tx.balanceAfter)} ل.س',
                           ),
                           const SizedBox(height: 2),
                           _statementDetail('التاريخ', date),
@@ -568,11 +520,29 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
                       : Icons.schedule_rounded,
               color: color),
         ),
-        title: AppText('${amount.toStringAsFixed(0)} ل.س',
+        title: AppText('${formatSyp(amount)} ل.س',
             style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: note.trim().isEmpty
+        subtitle: note.trim().isEmpty && w['has_receipt'] != true
             ? null
-            : SelectableText(note, style: const TextStyle(fontSize: 12)),
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (note.trim().isNotEmpty)
+                    SelectableText(note, style: const TextStyle(fontSize: 12)),
+                  // إيصال التحويل الذي رفعه المدير (نفس رابط الموقع)
+                  if (w['has_receipt'] == true && w['id'] is num)
+                    TextButton.icon(
+                      key: ValueKey('withdrawal-receipt-${w['id']}'),
+                      style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact),
+                      onPressed: () => openWithdrawalReceipt(
+                          context, (w['id'] as num).toInt()),
+                      icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                      label: const AppText('عرض إيصال التحويل'),
+                    ),
+                ],
+              ),
         trailing: AppText((w['status_label'] ?? status).toString(),
             style: TextStyle(
                 fontSize: 11, color: color, fontWeight: FontWeight.bold)),
@@ -599,6 +569,122 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
                   valueColor == null ? FontWeight.normal : FontWeight.w600,
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// يقرأ مبلغاً كتبه المستخدم: يقبل فواصل الآلاف (1,000) والأرقام العربية (١٠٠٠).
+@visibleForTesting
+double? parseWithdrawAmount(String input) {
+  // ٠..٩ = U+0660..U+0669، فاصل الآلاف العربي U+066C، الفاصلة العشرية U+066B
+  final buffer = StringBuffer();
+  for (final code in input.trim().runes) {
+    if (code >= 0x0660 && code <= 0x0669) {
+      buffer.write(code - 0x0660);
+    } else if (code == 0x2C || code == 0x066C || code == 0x20) {
+      continue;
+    } else if (code == 0x066B) {
+      buffer.write('.');
+    } else {
+      buffer.writeCharCode(code);
+    }
+  }
+  return double.tryParse(buffer.toString());
+}
+
+/// نافذة طلب السحب: تملك حقلها، وتمنع الإرسال المزدوج، وتعرض الخطأ بداخلها.
+class _WithdrawDialog extends StatefulWidget {
+  const _WithdrawDialog({required this.data, required this.submit});
+
+  final Map<String, dynamic> data;
+  final Future<void> Function(double amount) submit;
+
+  @override
+  State<_WithdrawDialog> createState() => _WithdrawDialogState();
+}
+
+class _WithdrawDialogState extends State<_WithdrawDialog> {
+  final _amount = TextEditingController();
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_sending) return;
+    final amount = parseWithdrawAmount(_amount.text);
+    if (amount == null || amount <= 0) {
+      setState(() => _error = 'اكتب مبلغاً صحيحاً بالأرقام.');
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await widget.submit(amount);
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'تعذّر إرسال طلب السحب.');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
+    return AlertDialog(
+      title: const AppText('طلب سحب أرباح'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText(
+            data['default_method'] is Map
+                ? 'سيُحوَّل المبلغ إلى: ${data['default_method']['provider']} ${data['default_method']['masked_number']}'
+                : 'أضف طريقة استلام أولاً من أيقونة البطاقة أعلى الشاشة.',
+            style: const TextStyle(fontSize: 13, color: AppColors.muted),
+          ),
+          if (((data['min_withdrawal'] ?? 0) as num) > 0)
+            AppText(
+              'أقل مبلغ للسحب: ${formatSyp(data['min_withdrawal'] as num)} ل.س',
+              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('withdraw-amount'),
+            controller: _amount,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: context.tr('المبلغ (ل.س)'),
+              errorText: _error == null ? null : context.tr(_error!),
+              errorMaxLines: 3,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: _sending ? null : () => Navigator.pop(context),
+            child: const AppText('إلغاء')),
+        ElevatedButton(
+          key: const ValueKey('withdraw-send'),
+          onPressed: _sending ? null : _send,
+          child: _sending
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : const AppText('إرسال'),
         ),
       ],
     );

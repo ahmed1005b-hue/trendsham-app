@@ -221,6 +221,7 @@ class _CreateCampaignScreenState extends State<_CreateCampaignScreen> {
       });
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _saving = false);

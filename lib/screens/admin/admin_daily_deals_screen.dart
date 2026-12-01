@@ -5,6 +5,7 @@ import '../../config/theme.dart';
 import '../../services/admin_operations_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
+import '../../utils/money.dart';
 
 class AdminDailyDealsScreen extends StatefulWidget {
   const AdminDailyDealsScreen({super.key, this.service});
@@ -135,7 +136,7 @@ class _AdminDailyDealsScreenState extends State<AdminDailyDealsScreen> {
                       'خصم ${(d['discount_percentage'] as num?)?.toStringAsFixed(0) ?? '-'}%') +
                   (special != null
                       ? context.tr(
-                          ' • سعر خاص ${(special as num).toStringAsFixed(0)} ل.س')
+                          ' • سعر خاص ${formatSyp((special as num))} ل.س')
                       : ''),
               '${_formatDate(d['starts_at'])} '
                   '${Directionality.of(context) == TextDirection.rtl ? '←' : '→'} '

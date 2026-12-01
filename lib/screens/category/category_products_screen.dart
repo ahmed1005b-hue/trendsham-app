@@ -3,8 +3,9 @@ import '../../l10n/app_localizations.dart';
 import '../../l10n/category_translations.dart';
 import '../../models/category.dart';
 import '../../models/product.dart';
-import '../../services/api_exception.dart';
+import '../../models/page_result.dart';
 import '../../services/product_service.dart';
+import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/shimmer_loading.dart';
@@ -31,8 +32,23 @@ class CategoryProductsScreen extends StatefulWidget {
 class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
   late final CategoryService _categoryService =
       widget.categoryService ?? CategoryService();
-  List<Product>? _products;
-  String? _error;
+
+  /// newest | price_asc | price_desc | rating (null = الأحدث)
+  String? _sort;
+  late final PagedList<Product> _paged = PagedList<Product>(
+    _fetch,
+    errorMessage: 'تعذّر تحميل المنتجات.',
+  )..addListener(_onPageChanged);
+
+  static const _sortOptions = [
+    ('newest', 'الأحدث'),
+    ('price_asc', 'الأقل سعراً'),
+    ('price_desc', 'الأعلى سعراً'),
+    ('rating', 'الأعلى تقييماً'),
+  ];
+
+  List<Product>? get _products => _paged.loaded ? _paged.items : null;
+  String? get _error => _paged.error;
 
   @override
   void initState() {
@@ -40,24 +56,46 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final products = await _categoryService.products(widget.slug);
-      setState(() => _products = products);
-    } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } catch (_) {
-      setState(() => _error = 'تعذّر تحميل المنتجات.');
-    }
+  @override
+  void dispose() {
+    _paged.dispose();
+    super.dispose();
+  }
+
+  Future<PageResult<Product>> _fetch(int page) =>
+      _categoryService.products(widget.slug, sort: _sort, page: page);
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _load() => _paged.refresh();
+
+  void _changeSort(String sort) {
+    if (sort == (_sort ?? 'newest')) return;
+    _sort = sort == 'newest' ? null : sort;
+    _paged.reload(_fetch);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-          title: AppText(CategoryTranslations.translate(
-              widget.name, Localizations.localeOf(context)))),
+        title: AppText(CategoryTranslations.translate(
+            widget.name, Localizations.localeOf(context))),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: context.tr('الترتيب'),
+            icon: const Icon(Icons.sort_rounded),
+            initialValue: _sort ?? 'newest',
+            onSelected: _changeSort,
+            itemBuilder: (context) => [
+              for (final (key, label) in _sortOptions)
+                PopupMenuItem(value: key, child: AppText(label)),
+            ],
+          ),
+        ],
+      ),
       body: _buildBody(),
     );
   }
@@ -124,26 +162,38 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
           )
         else
           Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.all(12),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                childAspectRatio: 0.62,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
-              itemCount: _products!.length,
-              itemBuilder: (context, index) {
-                final product = _products![index];
-                return ProductCard(
-                  product: product,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ProductDetailScreen(slug: product.slug),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _paged.onScroll,
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.all(12),
+                    sliver: SliverGrid.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        childAspectRatio: 0.62,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                      ),
+                      itemCount: _products!.length,
+                      itemBuilder: (context, index) {
+                        final product = _products![index];
+                        return ProductCard(
+                          product: product,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ProductDetailScreen(slug: product.slug),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                );
-              },
+                  SliverToBoxAdapter(child: PagedListFooter(list: _paged)),
+                ],
+              ),
             ),
           ),
       ],

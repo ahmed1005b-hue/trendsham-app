@@ -36,10 +36,13 @@ class _SellerStockScreenState extends State<SellerStockScreen> {
     });
     try {
       final products = await _service.lowStockProducts();
+      if (!mounted) return;
       setState(() => _lowStock = products);
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر تحميل المخزون.');
     } finally {
       setState(() => _isLoading = false);

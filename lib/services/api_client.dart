@@ -1,7 +1,7 @@
 ﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import '../config/api_config.dart';
@@ -12,6 +12,17 @@ class ApiClient {
   /// لغة الواجهة الحالية؛ تُرسل مع كل طلب ليرد السيرفر برسائله بنفس اللغة.
   /// يضبطها [AppSettingsProvider] عند التحميل وعند تغيير اللغة.
   static String languageCode = 'ar';
+
+  /// يُستدعى عند رد 401 على طلب يحمل توكن الدخول (انتهت الجلسة على السيرفر).
+  /// يضبطه [AuthProvider] ليغلق الجلسة محلياً ويفتح شاشة الدخول.
+  static void Function(String message)? onUnauthorized;
+
+  /// طلبات لا تستدعي [onUnauthorized] حتى لا تتكرر الحلقة (الخروج نفسه).
+  static const Set<String> _unauthorizedHookSkips = {'/auth/logout'};
+
+  /// مهلة الطلب العادي، ومهلة أطول لرفع الصور (المهلة لا تلغي الطلب على السيرفر).
+  static const Duration _defaultTimeout = Duration(seconds: 15);
+  static const Duration _uploadTimeout = Duration(seconds: 120);
 
   final AuthTokenStorage _tokenStorage = AuthTokenStorage();
 
@@ -61,10 +72,10 @@ class ApiClient {
         .replace(queryParameters: cleanQuery);
   }
 
-  Future<http.Response> _send(
-      Future<http.Response> Function() requestFn) async {
+  Future<http.Response> _send(Future<http.Response> Function() requestFn,
+      {Duration timeout = _defaultTimeout}) async {
     try {
-      return await requestFn().timeout(const Duration(seconds: 15));
+      return await requestFn().timeout(timeout);
     } on SocketException catch (_) {
       throw const ApiException(
         'يتعذر الاتصال بالسيرفر. يرجى التأكد من تشغيل السيرفر والاتصال بالشبكة.',
@@ -91,7 +102,7 @@ class ApiClient {
       return http.get(_uri(path, query),
           headers: await _headers(withAuth: withAuth, extraHeaders: headers));
     });
-    return _handle(res, withAuth: withAuth);
+    return _handle(res, withAuth: withAuth, path: path);
   }
 
   Future<dynamic> post(String path,
@@ -105,7 +116,7 @@ class ApiClient {
         body: jsonEncode(body ?? {}),
       );
     });
-    return _handle(res, withAuth: withAuth);
+    return _handle(res, withAuth: withAuth, path: path);
   }
 
   Future<dynamic> put(String path, {Map<String, dynamic>? body}) async {
@@ -116,7 +127,7 @@ class ApiClient {
         body: jsonEncode(body ?? {}),
       );
     });
-    return _handle(res);
+    return _handle(res, path: path);
   }
 
   Future<dynamic> delete(String path, {Map<String, dynamic>? body}) async {
@@ -127,7 +138,7 @@ class ApiClient {
         body: body == null ? null : jsonEncode(body),
       );
     });
-    return _handle(res);
+    return _handle(res, path: path);
   }
 
   /// لإرسال فورم فيه صور (multipart) - يستخدم لإنشاء/تعديل منتج.
@@ -168,8 +179,8 @@ class ApiClient {
 
       final streamed = await request.send();
       return http.Response.fromStream(streamed);
-    });
-    return _handle(res);
+    }, timeout: _uploadTimeout);
+    return _handle(res, path: path);
   }
 
   Future<dynamic> postMultipartNoAuth(
@@ -189,8 +200,8 @@ class ApiClient {
       }
       final streamed = await request.send();
       return http.Response.fromStream(streamed);
-    });
-    return _handle(res, withAuth: false);
+    }, timeout: _uploadTimeout);
+    return _handle(res, withAuth: false, path: path);
   }
 
   Future<Uint8List> getBytes(String path, {Map<String, String>? query}) async {
@@ -210,8 +221,8 @@ class ApiClient {
       decoded = null;
     }
     if (res.statusCode == 401) {
-      throw const ApiException('انتهت صلاحية الجلسة، سجّل دخولك من جديد.',
-          statusCode: 401);
+      _notifyUnauthorized(path);
+      throw const ApiException(_sessionExpired, statusCode: 401);
     }
     final message = decoded is Map && decoded['message'] != null
         ? decoded['message'].toString()
@@ -251,30 +262,71 @@ class ApiClient {
     }
   }
 
-  dynamic _handle(http.Response res, {bool withAuth = true}) {
-    final decoded = _decodeJsonBody(res);
+  dynamic _handle(http.Response res, {bool withAuth = true, String? path}) {
+    if (res.statusCode == 401 && withAuth) {
+      _notifyUnauthorized(path);
+    }
+    return handleResponse(res, withAuth: withAuth);
+  }
 
-    if (res.statusCode >= 200 && res.statusCode < 300) {
+  static const String _sessionExpired =
+      'انتهت صلاحية الجلسة، سجّل دخولك من جديد.';
+
+  /// يُستدعى لكل رد 401 على طلب يحمل التوكن.
+  @visibleForTesting
+  static void notifyUnauthorized(String? path) => _notifyUnauthorized(path);
+
+  static void _notifyUnauthorized(String? path) {
+    if (path != null && _unauthorizedHookSkips.contains(path)) return;
+    onUnauthorized?.call(_sessionExpired);
+  }
+
+  /// يحوّل الرد إلى بيانات أو [ApiException]. رد خطأ ليس JSON (صفحة 502/503 مثلاً)
+  /// يصبح رسالة عامة بدل FormatException.
+  @visibleForTesting
+  dynamic handleResponse(http.Response res, {bool withAuth = true}) {
+    final ok = res.statusCode >= 200 && res.statusCode < 300;
+    dynamic decoded;
+    try {
+      decoded = _decodeJsonBody(res);
+    } on FormatException {
+      if (ok) rethrow;
+      decoded = null;
+    }
+
+    if (ok) {
       return decoded;
     }
 
     if (res.statusCode == 401 && withAuth) {
-      throw const ApiException('انتهت صلاحية الجلسة، سجّل دخولك من جديد.',
-          statusCode: 401);
+      throw const ApiException(_sessionExpired, statusCode: 401);
     }
 
-    if (res.statusCode == 422 && decoded is Map && decoded['errors'] != null) {
-      final errors = Map<String, dynamic>.from(decoded['errors']);
-      final firstError = (errors.values.first as List).first.toString();
+    if (res.statusCode == 422 && decoded is Map && decoded['errors'] is Map) {
+      final errors = Map<String, dynamic>.from(decoded['errors'] as Map);
+      final firstError = _firstErrorMessage(errors) ??
+          decoded['message']?.toString() ??
+          'حدث خطأ، حاول مرة أخرى.';
       throw ApiException(firstError, statusCode: 422, errors: errors);
     }
 
     final message = (decoded is Map && decoded['message'] != null)
         ? decoded['message'].toString()
-        : 'حدث خطأ، حاول مرة أخرى.';
+        : (res.statusCode >= 500
+            ? 'الخادم غير متاح حالياً، حاول بعد قليل.'
+            : 'حدث خطأ، حاول مرة أخرى.');
 
     throw ApiException(message,
         statusCode: res.statusCode,
         code: decoded is Map ? decoded['code']?.toString() : null);
+  }
+
+  /// أول رسالة في أخطاء التحقق، أياً كان شكلها (قائمة أو نص).
+  static String? _firstErrorMessage(Map<String, dynamic> errors) {
+    for (final value in errors.values) {
+      if (value is List && value.isNotEmpty) return value.first.toString();
+      if (value is String && value.isNotEmpty) return value;
+    }
+    return null;
   }
 }

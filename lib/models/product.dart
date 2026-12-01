@@ -1,6 +1,7 @@
 import 'store_coupon.dart';
 import 'category.dart';
 import 'vendor.dart';
+import '../utils/money.dart';
 
 int? _toInt(dynamic value) {
   if (value == null) return null;
@@ -200,11 +201,11 @@ class Product {
   }
 
   String get formattedPrice =>
-      formattedEffectivePrice ?? '${displayPrice.toStringAsFixed(0)} ل.س';
+      formattedEffectivePrice ?? '${formatSyp(displayPrice)} ل.س';
   String? get formattedCompareAtPrice => displayCompareAtPrice != null
-      ? '${displayCompareAtPrice!.toStringAsFixed(0)} ل.س'
+      ? '${formatSyp(displayCompareAtPrice!)} ل.س'
       : null;
-  String get formattedOriginalPrice => '${price.toStringAsFixed(0)} ل.س';
+  String get formattedOriginalPrice => '${formatSyp(price)} ل.س';
 
   /// نسخة بعرض يومي مفروض عليها (من جدول daily_deals):
   /// السعر يصبح سعر العرض والسعر الأصلي يصبح compareAtPrice.
@@ -223,7 +224,7 @@ class Product {
       compareAtPrice: price > dealPrice ? price : compareAtPrice,
       discountPercentage: dealPercentage ?? discountPercentage,
       effectivePrice: dealPrice,
-      formattedEffectivePrice: '${dealPrice.toStringAsFixed(0)} ل.س',
+      formattedEffectivePrice: '${formatSyp(dealPrice)} ل.س',
       dealDiscountedPrice: dealPrice,
       dealDiscountPercentage: dealPercentage ?? discountPercentage,
       dealLabel: 'عرض اليوم',

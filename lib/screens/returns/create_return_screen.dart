@@ -2,12 +2,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../config/theme.dart';
-import '../../image_picker_helper.dart';
+import '../../utils/image_picker_helper.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/return_request.dart';
 import '../../services/api_exception.dart';
 import '../../services/return_service.dart';
 import 'return_detail_screen.dart';
+import '../../utils/money.dart';
 
 /// الحد الأقصى لصور الطلب (يطابق ReturnService::MAX_PHOTOS في السيرفر).
 const int maxReturnPhotos = 5;
@@ -140,7 +141,7 @@ class _CreateReturnScreenState extends State<CreateReturnScreen> {
                       style: const TextStyle(
                           color: AppColors.muted, fontSize: 12)),
                 Wrap(spacing: 8, children: [
-                  AppText('${line.unitPrice.toStringAsFixed(0)} ل.س',
+                  AppText('${formatSyp(line.unitPrice)} ل.س',
                       style: const TextStyle(
                           color: AppColors.muted, fontSize: 12)),
                   AppText('المتاح للإرجاع: ${line.returnableQuantity}',

@@ -53,6 +53,12 @@ class CartItem {
   final int? variantId;
   final CartItemVariant? variant;
 
+  /// هل يمكن شراء السطر الآن (المنتج متاح والمخزون يكفي)؛ غيابه من السيرفر = متاح.
+  final bool available;
+
+  /// سبب عدم التوفر كما أرسله السيرفر (مثل: نفدت الكمية).
+  final String? unavailableReason;
+
   CartItem({
     required this.id,
     required this.quantity,
@@ -64,6 +70,8 @@ class CartItem {
     required this.product,
     this.variantId,
     this.variant,
+    this.available = true,
+    this.unavailableReason,
   });
 
   factory CartItem.fromJson(Map<String, dynamic> json) {
@@ -91,6 +99,10 @@ class CartItem {
       product: product,
       variantId: _toInt(json['variant_id']),
       variant: variant,
+      available: json['available'] != false,
+      unavailableReason: (json['unavailable_reason']?.toString().trim().isEmpty ?? true)
+          ? null
+          : json['unavailable_reason'].toString().trim(),
     );
   }
 }

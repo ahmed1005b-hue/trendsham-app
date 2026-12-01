@@ -17,6 +17,7 @@ import '../../models/user_address.dart';
 import '../../services/address_service.dart';
 import '../profile/my_addresses_screen.dart';
 import '../../l10n/app_localizations.dart';
+import '../../utils/money.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -164,7 +165,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Text(
                       p.fee == 0
                           ? context.tr('مجاني')
-                          : '${p.fee.toStringAsFixed(0)} $currency',
+                          : '${formatSyp(p.fee)} $currency',
                       style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: p.fee == 0 ? const Color(0xFF1F7A3A) : null)),
@@ -238,7 +239,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           deliveryMethod: _deliveryMethod,
           governorate: _governorate,
           shippingAddress: _addressController.text,
-          pickupStores: _pickupStores);
+          pickupStores: _pickupStores,
+          usePoints: _pointsToUse);
       if (!mounted) return;
       setState(() {
         _summary = summary;
@@ -329,7 +331,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
             if (fee != null)
               AppText(
-                  fee == 0 ? 'مجاني' : '${fee.toStringAsFixed(0)} $currency',
+                  fee == 0 ? 'مجاني' : '${formatSyp(fee)} $currency',
                   style: const TextStyle(fontWeight: FontWeight.bold)),
           ]),
         ),
@@ -479,7 +481,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
 
       await _handlePaymentAfterOrder(order.id,
-          amountLabel: '${order.total.toStringAsFixed(0)} ل.س');
+          amountLabel: '${formatSyp(order.total)} ل.س');
     } on ApiException catch (e) {
       if (e.statusCode == 409) {
         // طلب سابق متزامن (ضغطة مكررة أو إعادة إرسال) أنشأ الطلب نفسه: ليس خطأً،
@@ -491,6 +493,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
         return;
       }
+      if (!mounted) return;
       setState(() {
         _error = e.message;
         // 422 مع كوبون محدد: غالباً لم يعد صالحاً، فنرجع للاختيار التلقائي
@@ -500,7 +503,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       });
       _loadSummary();
     } catch (_) {
-      setState(() => _error = 'تعذّر إتمام الطلب.');
+      if (mounted) setState(() => _error = 'تعذّر إتمام الطلب.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -666,19 +669,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final cart = context.watch<CartProvider>();
     final summary = _summary;
     final subtotal = summary?.subtotal ?? cart.total;
-    final shipping = summary?.shippingFee ?? 150;
+    // أرقام الخادم فقط: الشحن والإجمالي غير معروفين قبل وصول الملخص (لا رسوم مخترعة)
+    final shipping = summary?.shippingFee;
     final discount = summary?.discount ?? 0;
     final loyalty = summary?.loyalty;
-    final pointsDiscount = _pointsToUse * (loyalty?.pointValue ?? 0);
-    final total = (summary?.total ?? (cart.total + 150)) - pointsDiscount;
+    final pointsUsed = _usePoints ? (loyalty?.pointsUsed ?? 0) : 0;
+    final pointsDiscount = _usePoints ? (loyalty?.pointsDiscount ?? 0) : 0.0;
+    final total = summary == null ? null : summary.total - pointsDiscount;
     final currency = summary?.currency ?? cart.currency;
-    // نقطة لكل spendPerPoint مدفوعة فعلاً (بعد الكوبون والنقاط، دون الشحن)
-    final willEarn = loyalty == null || !loyalty.enabled
-        ? 0
-        : ((summary!.subtotal - discount - pointsDiscount) /
-                loyalty.spendPerPoint)
-            .floor()
-            .clamp(0, 1 << 30);
+    // من الخادم (LoyaltyCheckout::summary) بعد النقاط المستبدلة
+    final willEarn =
+        loyalty == null || !loyalty.enabled ? 0 : loyalty.willEarn;
 
     return Scaffold(
       appBar: AppBar(title: const AppText('إتمام الشراء')),
@@ -893,7 +894,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     child: SwitchListTile(
                       value: _usePoints && loyalty.usable,
                       onChanged: loyalty.usable
-                          ? (v) => setState(() => _usePoints = v)
+                          ? (v) {
+                              setState(() => _usePoints = v);
+                              _loadSummary();
+                            }
                           : null,
                       secondary: const Icon(Icons.diamond_outlined,
                           color: Color(0xFF9A7425)),
@@ -902,7 +906,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: AppText(
                         loyalty.usable
-                            ? 'خصم حتى ${(loyalty.maxUsable * loyalty.pointValue).toStringAsFixed(0)} $currency (${pointsLabel(loyalty.maxUsable)})'
+                            ? 'خصم حتى ${formatSyp((loyalty.maxUsable * loyalty.pointValue))} $currency (${pointsLabel(loyalty.maxUsable)})'
                             : 'تحتاج ${loyalty.minRedeem} نقاط على الأقل وسلة تكفيها',
                         style: const TextStyle(fontSize: 12),
                       ),
@@ -918,7 +922,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       secondary: const Icon(Icons.card_giftcard_rounded,
                           color: AppColors.emerald),
                       title: AppText(
-                          'ادفع من رصيد الهدايا (${_summary!.giftBalance.toStringAsFixed(0)} $currency)',
+                          'ادفع من رصيد الهدايا (${formatSyp(_summary!.giftBalance)} $currency)',
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: const AppText(
                         'يُخصم من الإجمالي عند تأكيد الطلب، والباقي بطريقة الدفع التي اخترتها.',
@@ -1018,7 +1022,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const AppText('المجموع الفرعي'),
-                            AppText('${subtotal.toStringAsFixed(0)} $currency'),
+                            AppText('${formatSyp(subtotal)} $currency'),
                           ],
                         ),
                         if (discount > 0) ...[
@@ -1029,7 +1033,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               AppText(
                                   'خصم الكوبون${summary?.coupon?.sourceLabel != null ? ' (${summary!.coupon!.sourceLabel})' : ''}'),
                               AppText(
-                                  '- ${discount.toStringAsFixed(0)} $currency',
+                                  '- ${formatSyp(discount)} $currency',
                                   style: const TextStyle(
                                       color: Color(0xFF1F7A3A))),
                             ],
@@ -1041,9 +1045,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               AppText(
-                                  'خصم النقاط (${pointsLabel(_pointsToUse)})'),
+                                  'خصم النقاط (${pointsLabel(pointsUsed)})'),
                               AppText(
-                                  '- ${pointsDiscount.toStringAsFixed(0)} $currency',
+                                  '- ${formatSyp(pointsDiscount)} $currency',
                                   style: const TextStyle(
                                       color: Color(0xFF1F7A3A))),
                             ],
@@ -1056,26 +1060,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             AppText((summary?.parcelCount ?? 1) > 1
                                 ? 'رسوم الشحن (${summary!.parcelCount} طرود، طرد من كل متجر)'
                                 : 'رسوم الشحن'),
-                            if (summary != null &&
-                                shipping < summary.baseShippingFee)
+                            if (summary == null || shipping == null)
+                              const SizedBox(
+                                  key: ValueKey('checkout-shipping-loading'),
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2))
+                            else if (shipping < summary.baseShippingFee)
                               Text.rich(TextSpan(children: [
                                 TextSpan(
                                     text:
-                                        '${summary.baseShippingFee.toStringAsFixed(0)} ',
+                                        '${formatSyp(summary.baseShippingFee)} ',
                                     style: const TextStyle(
                                         decoration: TextDecoration.lineThrough,
                                         color: AppColors.muted)),
                                 TextSpan(
                                     text: shipping == 0
                                         ? 'مجاني'
-                                        : '${shipping.toStringAsFixed(0)} $currency',
+                                        : '${formatSyp(shipping)} $currency',
                                     style: const TextStyle(
                                         color: Color(0xFF1F7A3A),
                                         fontWeight: FontWeight.bold)),
                               ]))
                             else
                               AppText(
-                                  '${shipping.toStringAsFixed(0)} $currency'),
+                                  '${formatSyp(shipping)} $currency'),
                           ],
                         ),
                         if (summary?.hasHeavyParcel == true)
@@ -1094,7 +1104,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               const AppText('أجرة شحن طلب رفضت استلامه',
                                   style: TextStyle(color: AppColors.danger)),
                               AppText(
-                                  '+ ${summary!.shippingDebt.toStringAsFixed(0)} $currency',
+                                  '+ ${formatSyp(summary!.shippingDebt)} $currency',
                                   style:
                                       const TextStyle(color: AppColors.danger)),
                             ],
@@ -1106,11 +1116,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           children: [
                             const AppText('الإجمالي',
                                 style: TextStyle(fontWeight: FontWeight.bold)),
-                            AppText(
-                              '${total.toStringAsFixed(0)} $currency',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 18),
-                            ),
+                            if (total == null)
+                              const SizedBox(
+                                  key: ValueKey('checkout-total-loading'),
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2))
+                            else
+                              AppText(
+                                '${formatSyp(total)} $currency',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 18),
+                              ),
                           ],
                         ),
                         if (willEarn > 0)

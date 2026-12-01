@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../config/theme.dart';
-import '../../image_picker_helper.dart';
+import '../../utils/image_picker_helper.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/return_request.dart';
 import '../../services/api_exception.dart';
@@ -10,6 +10,7 @@ import '../../services/return_service.dart';
 import '../../widgets/app_state_message.dart';
 import 'create_return_screen.dart' show maxReturnPhotos;
 import 'return_detail_body.dart';
+import '../../widgets/text_prompt_dialog.dart';
 
 /// تفاصيل طلب إرجاع: السطور والمبالغ والمواعيد والسجل، والأزرار حسب actions.
 class ReturnDetailScreen extends StatefulWidget {
@@ -93,8 +94,9 @@ class _ReturnDetailScreenState extends State<ReturnDetailScreen> {
     String? error;
     bool submitting = false;
 
-    await showDialog<void>(
+    await showDialogDisposing<void>(
       context: context,
+      dispose: [note],
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const AppText('اعتراض على قرار البائع'),
@@ -194,7 +196,6 @@ class _ReturnDetailScreenState extends State<ReturnDetailScreen> {
         ),
       ),
     );
-    note.dispose();
   }
 
   @override

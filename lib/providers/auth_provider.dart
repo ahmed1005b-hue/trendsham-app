@@ -103,19 +103,28 @@ class AuthProvider extends ChangeNotifier {
     return true;
   }
 
+  /// الخروج يغلق الجلسة محلياً دائماً، حتى لو فشل طلب السيرفر (انتهى التوكن أو لا شبكة).
   Future<void> logout() async {
-    // قبل حذف توكن الدخول: لا تصل إشعارات هذا الحساب لهذا الهاتف بعد الخروج.
-    await PushService.instance.unregisterDevice();
-    await _authService.logout();
-    _user = null;
-    notifyListeners();
+    try {
+      // قبل حذف توكن الدخول: لا تصل إشعارات هذا الحساب لهذا الهاتف بعد الخروج.
+      await PushService.instance.unregisterDevice();
+      await _authService.logout();
+    } catch (_) {
+      // التوكن مُسح في AuthService.logout؛ لا شيء آخر نفعله
+    } finally {
+      _user = null;
+      notifyListeners();
+    }
   }
 
   /// بعد إيقاف الحساب أو طلب حذفه: السيرفر ألغى التوكنات وأجهزة الإشعارات بنفسه.
   Future<void> closeLocalSession() async {
-    await _authService.clearLocalSession();
-    _user = null;
-    notifyListeners();
+    try {
+      await _authService.clearLocalSession();
+    } finally {
+      _user = null;
+      notifyListeners();
+    }
   }
 
   /// بعد أن تظهر الشاشة الرئيسية: شرح وطلب الإذن ثم تسجيل الهاتف (لا ينتظره الدخول).

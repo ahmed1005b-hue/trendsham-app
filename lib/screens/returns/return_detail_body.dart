@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/return_request.dart';
+import '../../utils/money.dart';
 
 String returnDate(DateTime? value) {
   if (value == null) return '';
@@ -117,14 +118,14 @@ class ReturnDetailBody extends StatelessWidget {
             for (final item in r.items)
               _row(
                   '${item.productName}${item.variantLabel != null ? ' (${item.variantLabel})' : ''} × ${item.quantity}',
-                  '${item.refundAmount.toStringAsFixed(0)} ل.س'),
+                  '${formatSyp(item.refundAmount)} ل.س'),
             const Divider(),
             // refund_amount من السيرفر يشمل أجرة التوصيل؛ تُعرض للعلم فقط
-            _row('مبلغ الاسترداد', '${r.refundAmount.toStringAsFixed(0)} ل.س',
+            _row('مبلغ الاسترداد', '${formatSyp(r.refundAmount)} ل.س',
                 bold: true),
             if (r.shippingRefund > 0)
               _row('منها أجرة توصيل',
-                  '${r.shippingRefund.toStringAsFixed(0)} ل.س'),
+                  '${formatSyp(r.shippingRefund)} ل.س'),
           ]),
           if (r.respondBy != null ||
               r.disputeBy != null ||
@@ -142,7 +143,7 @@ class ReturnDetailBody extends StatelessWidget {
           if (r.refund != null) ...[
             const SizedBox(height: 12),
             _card('الاسترداد', [
-              _row('المبلغ', '${r.refund!.amount.toStringAsFixed(0)} ل.س',
+              _row('المبلغ', '${formatSyp(r.refund!.amount)} ل.س',
                   bold: true),
               if (r.refund!.displayMethod != null)
                 _row('الطريقة', r.refund!.displayMethod!),

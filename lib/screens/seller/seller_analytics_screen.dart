@@ -1,12 +1,12 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/api_exception.dart';
 import '../../services/seller_service.dart';
 import '../../widgets/app_state_message.dart';
+import '../../utils/money.dart';
 
 /// مؤشرات الأداء (نفس صفحة الإحصائيات في لوحة البائع بالموقع):
 /// المبيعات وصافي الدخل لفترة يختارها البائع، وحالات الطلبات، وحركة المحفظة، وأفضل المنتجات.
@@ -22,7 +22,6 @@ class SellerAnalyticsScreen extends StatefulWidget {
 
 class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
   late final SellerService _service = widget.service ?? SellerService();
-  final _money = NumberFormat.decimalPattern('en');
   int _days = 30;
   Map<String, dynamic>? _data;
   String? _error;
@@ -47,7 +46,7 @@ class _SellerAnalyticsScreenState extends State<SellerAnalyticsScreen> {
 
   double _num(dynamic v) =>
       (v is num) ? v.toDouble() : double.tryParse('$v') ?? 0;
-  String _price(dynamic v) => '${_money.format(_num(v))} ل.س';
+  String _price(dynamic v) => '${formatSyp(_num(v))} ل.س';
 
   @override
   Widget build(BuildContext context) {

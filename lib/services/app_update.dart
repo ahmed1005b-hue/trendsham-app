@@ -65,10 +65,16 @@ Future<String> installedVersion() async =>
 
 /// يفحص عند فتح التطبيق: نسخة أقدم من المسموح ← تحديث إجباري،
 /// نسخة أقدم من الأحدث ← «يوجد تحديث جديد» مرة واحدة لكل إصدار.
+///
+/// يوضع في MaterialApp.builder (فوق الـ Navigator) حتى لا يزيله تنقّل شاشة البداية:
+/// التحديث الإجباري طبقة ثابتة فوق كل الصفحات وليس صفحة حوار يمكن استبدالها.
 class AppUpdateGate extends StatefulWidget {
   final Widget child;
 
-  const AppUpdateGate({super.key, required this.child});
+  /// مفتاح الـ Navigator لعرض حوار التحديث الاختياري حين يكون البوابة فوقه.
+  final GlobalKey<NavigatorState>? navigatorKey;
+
+  const AppUpdateGate({super.key, required this.child, this.navigatorKey});
 
   /// مصدر المعلومات؛ الاختبارات تستبدله حتى لا تتصل بالإنترنت.
   @visibleForTesting
@@ -84,6 +90,9 @@ class AppUpdateGate extends StatefulWidget {
 class _AppUpdateGateState extends State<AppUpdateGate> {
   static const _dismissedKey = 'update_dismissed_version';
 
+  /// معلومات التحديث الإجباري؛ ما دامت موجودة تغطي الطبقة كل التطبيق.
+  AppVersionInfo? _requiredUpdate;
+
   @override
   void initState() {
     super.initState();
@@ -96,17 +105,20 @@ class _AppUpdateGateState extends State<AppUpdateGate> {
       if (!mounted || info == null) return;
       final need = updateNeed(current, info);
       if (need == UpdateNeed.none) return;
+      if (need == UpdateNeed.required) {
+        setState(() => _requiredUpdate = info);
+        return;
+      }
       final prefs = await SharedPreferences.getInstance();
-      if (need == UpdateNeed.optional &&
-          prefs.getString(_dismissedKey) == info.latestVersion) {
+      if (prefs.getString(_dismissedKey) == info.latestVersion) {
         return;
       }
       if (!mounted) return;
+      final dialogContext = widget.navigatorKey?.currentContext ?? context;
+      if (!dialogContext.mounted) return;
       final later = await showDialog<bool>(
-        context: context,
-        barrierDismissible: need == UpdateNeed.optional,
-        builder: (_) =>
-            _UpdateDialog(info: info, required: need == UpdateNeed.required),
+        context: dialogContext,
+        builder: (_) => _UpdateDialog(info: info, required: false),
       );
       if (later == true) {
         await prefs.setString(_dismissedKey, info.latestVersion);
@@ -117,7 +129,18 @@ class _AppUpdateGateState extends State<AppUpdateGate> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    final required = _requiredUpdate;
+    if (required == null) return widget.child;
+    return Stack(
+      children: [
+        // يبقى التطبيق تحته (لا يُعاد تحميله) لكن لا يمكن لمسه
+        ExcludeSemantics(child: AbsorbPointer(child: widget.child)),
+        const ModalBarrier(dismissible: false, color: Colors.black54),
+        Center(child: _UpdateDialog(info: required, required: true)),
+      ],
+    );
+  }
 }
 
 class _UpdateDialog extends StatelessWidget {

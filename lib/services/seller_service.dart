@@ -9,6 +9,7 @@ import '../models/seller_review.dart';
 import 'package:image_picker/image_picker.dart';
 import 'api_client.dart';
 import 'dart:typed_data';
+import '../models/page_result.dart';
 
 class SellerService {
   final ApiClient _api = ApiClient();
@@ -95,14 +96,6 @@ class SellerService {
     };
   }
 
-  Future<void> submitIdentityDocument(XFile document) async {
-    await _api.postMultipart(
-      '/seller/identity-document',
-      fields: const {},
-      files: {'identity_document': document},
-    );
-  }
-
   /// إدخال كمية سريع للمخزون (change موجب = إضافة، سالب = خصم؛ أو set قيمة مطلقة)
   Future<Map<String, dynamic>> quickStock(int productId,
       {int? change, int? set}) async {
@@ -177,9 +170,22 @@ class SellerService {
     return ProductOptionsCatalog.fromJson(Map<String, dynamic>.from(data));
   }
 
-  Future<List<Product>> products() async {
-    final data = await _api.get('/seller/products');
-    return (data['data'] as List).map((p) => Product.fromJson(p)).toList();
+  /// صفحة من منتجات المتجر (20 في الصفحة).
+  Future<PageResult<Product>> products({int page = 1}) async {
+    final data = await _api.get('/seller/products', query: {'page': page});
+    return PageResult.fromJson(data, Product.fromJson, page: page);
+  }
+
+  /// كل منتجات المتجر (لقوائم الاختيار): تجمع الصفحات حتى آخرها.
+  Future<List<Product>> allProducts({int maxPages = 50}) async {
+    final all = <Product>[];
+    var page = 1;
+    while (true) {
+      final result = await products(page: page);
+      all.addAll(result.items);
+      if (!result.hasMore || page >= maxPages) return all;
+      page = result.currentPage + 1;
+    }
   }
 
   Future<List<Category>> categories() async {
@@ -407,10 +413,12 @@ class SellerService {
 
   /// طلبات المتجر: صف لكل طرد بحالته هو، مع البحث والأقسام (نفس الموقع).
   /// view: all | new | processing | late | shipped | delivered | cancelled
-  Future<SellerOrdersPage> orders({String? query, String? view}) async {
+  Future<SellerOrdersPage> orders(
+      {String? query, String? view, int page = 1}) async {
     final rawData = await _api.get('/seller/orders', query: {
       if (query != null && query.isNotEmpty) 'q': query,
       if (view != null && view != 'all') 'view': view,
+      'page': page,
     });
     final list = rawData is Map && rawData['data'] is List
         ? rawData['data'] as List
@@ -428,6 +436,8 @@ class SellerService {
           .map((r) => SellerOrderRow.fromJson(Map<String, dynamic>.from(r)))
           .toList(),
       counts: counts,
+      currentPage: (meta['current_page'] as num?)?.toInt() ?? page,
+      lastPage: (meta['last_page'] as num?)?.toInt() ?? page,
     );
   }
 

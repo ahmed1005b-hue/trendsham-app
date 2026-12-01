@@ -5,6 +5,7 @@ import '../../services/api_exception.dart';
 import '../../services/loyalty_service.dart';
 import '../../widgets/shimmer_loading.dart';
 import '../../l10n/app_localizations.dart';
+import '../../utils/money.dart';
 
 /// "نقاطي": الرصيد، المعلّق، تنبيه الانتهاء، التحويل لكوبون، والسجل.
 class MyPointsScreen extends StatefulWidget {
@@ -106,7 +107,7 @@ class _MyPointsScreenState extends State<MyPointsScreen> {
               onChanged: (_) => setLocal(() {}),
             ),
             const SizedBox(height: 8),
-            AppText('= ${(n * s.pointValue).toStringAsFixed(0)} ل.س، صالح ${s.couponValidDays} يوماً',
+            AppText('= ${formatSyp((n * s.pointValue))} ل.س، صالح ${s.couponValidDays} يوماً',
                 style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           ]),
           actions: [
@@ -126,7 +127,7 @@ class _MyPointsScreenState extends State<MyPointsScreen> {
       final r = await _service.convert(points);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: AppText('وصلك كوبون بقيمة ${r.value.toStringAsFixed(0)} ل.س في محفظة كوبوناتك، صالح حتى ${r.expiresAt}.'),
+        content: AppText('وصلك كوبون بقيمة ${formatSyp(r.value)} ل.س في محفظة كوبوناتك، صالح حتى ${r.expiresAt}.'),
       ));
       await _refresh();
     } on ApiException catch (e) {
@@ -208,7 +209,7 @@ class _MyPointsScreenState extends State<MyPointsScreen> {
               const AppText('رصيدك', style: TextStyle(color: Colors.white70)),
               AppText('${s.balance}',
                   style: const TextStyle(color: Color(0xFFF1D9A0), fontSize: 34, fontWeight: FontWeight.w800)),
-              AppText('قيمتها ${s.balanceValue.toStringAsFixed(0)} ل.س',
+              AppText('قيمتها ${formatSyp(s.balanceValue)} ل.س',
                   style: const TextStyle(color: Colors.white70, fontSize: 13)),
             ]),
           ),
@@ -243,8 +244,8 @@ class _MyPointsScreenState extends State<MyPointsScreen> {
           borderRadius: BorderRadius.circular(10),
         ),
         child: AppText(
-          'كل ${s.spendPerPoint.toStringAsFixed(0)} ل.س تدفعها = نقطة، تُضاف عند استلام الطلب. '
-          'النقطة = خصم ${s.pointValue.toStringAsFixed(0)} ل.س، تستخدمها في صفحة الدفع أو تحوّلها لكوبون.',
+          'كل ${formatSyp(s.spendPerPoint)} ل.س تدفعها = نقطة، تُضاف عند استلام الطلب. '
+          'النقطة = خصم ${formatSyp(s.pointValue)} ل.س، تستخدمها في صفحة الدفع أو تحوّلها لكوبون.',
           style: const TextStyle(fontSize: 13, height: 1.5),
         ),
       );

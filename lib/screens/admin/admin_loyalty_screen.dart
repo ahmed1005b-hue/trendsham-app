@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/admin_engagement_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
+import '../../utils/money.dart';
 
 /// نقاط الولاء للمدير (نفس صفحة الموقع): الملخص، والإعدادات، والعملاء بنقاطهم.
 class AdminLoyaltyScreen extends StatefulWidget {
@@ -30,7 +31,6 @@ const _settingFields = <(String, String)>[
 class _AdminLoyaltyScreenState extends State<AdminLoyaltyScreen> {
   late final AdminEngagementService _service =
       widget.service ?? AdminEngagementService();
-  final _money = NumberFormat.decimalPattern('en');
   final _search = TextEditingController();
   final Map<String, TextEditingController> _fields = {
     for (final (key, _) in _settingFields) key: TextEditingController(),
@@ -196,7 +196,7 @@ class _AdminLoyaltyScreenState extends State<AdminLoyaltyScreen> {
     final tiles = <(String, String)>[
       (
         'النقاط القائمة',
-        '${s['outstanding'] ?? 0} · ${_money.format(s['outstanding_value'] ?? 0)} ل.س'
+        '${s['outstanding'] ?? 0} · ${formatSyp(s['outstanding_value'] ?? 0)} ل.س'
       ),
       ('مُنحت هذا الشهر', '${s['earned_this_month'] ?? 0}'),
       ('استُبدلت هذا الشهر', '${s['redeemed_this_month'] ?? 0}'),

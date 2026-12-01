@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/admin_review_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
+import '../../utils/money.dart';
 
 /// دفعات تحتاج استرجاعاً (نفس صفحة الموقع): مبالغ قبضها البنك ولا تخص طلباً مدفوعاً
 /// (دفع مكرر، تأكيد بعد الإلغاء، أو مبلغ غير ثمن الطلب). يردّها المدير ثم يسجّل ذلك.
@@ -23,7 +24,6 @@ class AdminPaymentRefundsScreen extends StatefulWidget {
 class _AdminPaymentRefundsScreenState extends State<AdminPaymentRefundsScreen> {
   late final AdminReviewService _service =
       widget.service ?? AdminReviewService();
-  final _money = NumberFormat.decimalPattern('en');
   PaymentRefundsPage? _page;
   String? _error;
 
@@ -59,7 +59,7 @@ class _AdminPaymentRefundsScreenState extends State<AdminPaymentRefundsScreen> {
     _load();
   }
 
-  String _price(double v) => '${_money.format(v)} ل.س';
+  String _price(double v) => '${formatSyp(v)} ل.س';
 
   @override
   Widget build(BuildContext context) {

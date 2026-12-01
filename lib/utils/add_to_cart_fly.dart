@@ -15,8 +15,6 @@ class AddToCartFly {
     BuildContext? sourceContext,
     String? imageUrl,
     int quantity = 1,
-    double? specialPrice,
-    int? discountPercentage,
     int? variantId,
   }) async {
     final auth = context.read<AuthProvider>();
@@ -34,8 +32,6 @@ class AddToCartFly {
     try {
       await context.read<CartProvider>().add(productId,
           quantity: quantity,
-          specialPrice: specialPrice,
-          discountPercentage: discountPercentage,
           variantId: variantId);
       if (!context.mounted) return true;
       RenderBox? box;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../config/theme.dart';
+import '../l10n/app_localizations.dart';
 
 /// شعار تريندشام النصي، مطابق لشعار هيدر الويب (.ts-masthead__logo):
 /// "تريند" بالأخضر و"شام" بالذهبي بخط Reem Kufi عريض.
@@ -28,7 +29,9 @@ class BrandWordmark extends StatelessWidget {
     );
 
     return Semantics(
-      label: 'تريندشام',
+      label: Localizations.of<AppLocalizations>(context, AppLocalizations)
+              ?.translate('تريندشام') ??
+          'تريندشام',
       excludeSemantics: true,
       child: Text.rich(
         TextSpan(children: [

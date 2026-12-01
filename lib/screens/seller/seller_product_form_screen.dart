@@ -47,6 +47,11 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _skuController;
+
+  /// رمز SKU يُولَّد مرة واحدة لهذا النموذج: إعادة الإرسال بعد انقطاع/مهلة ترسل
+  /// نفس الرمز، فيرفضه السيرفر (SKU فريد) بدل إنشاء منتج مكرر.
+  late final String _generatedSku =
+      'SKU-${DateTime.now().millisecondsSinceEpoch}';
   late final TextEditingController _priceController;
   late final TextEditingController _compareAtPriceController;
   late final TextEditingController _stockController;
@@ -283,17 +288,20 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
           ? _selectedCategoryId
           : null;
 
+      if (!mounted) return;
       setState(() {
         _categories = categories;
         _selectedCategoryId = resolvedCategoryId;
         _isLoadingInitial = false;
       });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.message;
         _isLoadingInitial = false;
       });
     } catch (_) {
+      if (!mounted) return;
       setState(() {
         _error = 'تعذّر تحميل البيانات.';
         _isLoadingInitial = false;
@@ -366,6 +374,7 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
   Future<void> _deleteExistingImage(ProductImage image) async {
     try {
       await _sellerService.deleteProductImage(widget.product!.id, image.id);
+      if (!mounted) return;
       setState(() => _existingImages.removeWhere((i) => i.id == image.id));
     } on ApiException catch (e) {
       if (mounted) {
@@ -378,6 +387,7 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
   Future<void> _setPrimaryImage(ProductImage image) async {
     try {
       await _sellerService.setPrimaryImage(widget.product!.id, image.id);
+      if (!mounted) return;
       setState(() => _existingImages = [
             for (final i in _existingImages)
               ProductImage(
@@ -465,7 +475,7 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
       'name': _nameController.text.trim(),
       'description': _descriptionController.text.trim(),
       'sku': _skuController.text.trim().isEmpty
-          ? 'SKU-${DateTime.now().millisecondsSinceEpoch}'
+          ? _generatedSku
           : _skuController.text.trim(),
       'category_id': _selectedCategoryId.toString(),
       'price': _priceController.text.trim(),
@@ -508,9 +518,9 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
       );
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      setState(() => _error = 'تعذّر حفظ المنتج.');
+      if (mounted) setState(() => _error = 'تعذّر حفظ المنتج.');
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

@@ -33,6 +33,7 @@ import '../../services/recently_viewed_store.dart';
 import '../../widgets/showcase_section.dart';
 import '../../widgets/story_viewer.dart';
 import '../../widgets/brand_wordmark.dart';
+import '../../widgets/unread_notifications_badge.dart';
 
 part 'home_tab_widgets.dart';
 
@@ -436,6 +437,7 @@ class _HomeTabState extends State<HomeTab> {
               _HeaderAction(
                 icon: Icons.notifications_none_rounded,
                 label: 'الإشعارات',
+                unreadBadge: true,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const NotificationsScreen(),
@@ -1128,15 +1130,11 @@ class _HomeTabState extends State<HomeTab> {
         isFavorited: _favoriteIds.contains(product.id),
         onFavoriteTap: () => _toggleFavorite(product),
         onImageLongPress: () => _showQuickView(product),
-        onAddToCart: (sourceContext, imageUrl,
-                {specialPrice, discountPercentage}) =>
-            AddToCartFly.add(
+        onAddToCart: (sourceContext, imageUrl) => AddToCartFly.add(
           context,
           productId: product.id,
           sourceContext: sourceContext,
           imageUrl: imageUrl,
-          specialPrice: specialPrice,
-          discountPercentage: discountPercentage,
         ),
         onTap: () => _openProduct(product),
         openBuilder: (_) => ProductDetailScreen(

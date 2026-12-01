@@ -17,6 +17,7 @@ import 'package:trendsham/screens/home/home_tab.dart';
 import 'package:trendsham/theme/theme_switcher.dart';
 import 'package:trendsham/services/recently_viewed_store.dart';
 import 'package:trendsham/widgets/brand_wordmark.dart';
+import 'package:trendsham/models/page_result.dart';
 
 class _FakeProductService extends ProductService {
   String? lastSearchQuery;
@@ -99,13 +100,14 @@ class _FakeCategoryService extends CategoryService {
   Future<List<Category>> list() async => [category];
 
   @override
-  Future<List<Product>> products(
+  Future<PageResult<Product>> products(
     String slug, {
     String? sort,
     double? minPrice,
     double? maxPrice,
+    int page = 1,
   }) async =>
-      [];
+      const PageResult(items: []);
 }
 
 class _FakeShowcaseService extends ShowcaseService {
@@ -218,7 +220,7 @@ void main() {
       (tester) async {
     await pumpHome(tester, _FakeCategoryService());
 
-    expect(find.textContaining('25000'), findsWidgets);
+    expect(find.textContaining('25,000'), findsWidgets);
     expect(find.bySemanticsLabel('تريندشام'), findsOneWidget);
     expect(find.byType(BrandWordmark),
         findsOneWidget); // الشعار نصي كالويب (لا صورة)

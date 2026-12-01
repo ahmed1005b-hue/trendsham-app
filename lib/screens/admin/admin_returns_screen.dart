@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../utils/money.dart';
 
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/return_request.dart';
 import '../../services/admin_review_service.dart';
 import '../../services/api_exception.dart';
+import '../../models/page_result.dart';
+import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
 import '../../widgets/text_prompt_dialog.dart';
 import '../returns/return_detail_body.dart';
@@ -24,8 +27,12 @@ class _AdminReturnsScreenState extends State<AdminReturnsScreen> {
   late final AdminReviewService _service =
       widget.service ?? AdminReviewService();
   String _tab = 'escalated';
-  AdminReturnsPage? _page;
-  String? _error;
+  late final PagedList<ReturnRequest> _paged = PagedList<ReturnRequest>(
+    _fetch,
+    errorMessage: 'تعذّر تحميل المرتجعات.',
+  )..addListener(_onPageChanged);
+
+  String? get _error => _paged.error;
 
   @override
   void initState() {
@@ -33,17 +40,30 @@ class _AdminReturnsScreenState extends State<AdminReturnsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final page = await _service.returns(tab: _tab);
-      if (mounted) setState(() => _page = page);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'تعذّر تحميل المرتجعات.');
-    }
+  @override
+  void dispose() {
+    _paged.dispose();
+    super.dispose();
   }
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<PageResult<ReturnRequest>> _fetch(int page) async {
+    final result = await _service.returns(tab: _tab, page: page);
+    return PageResult(
+      items: result.items,
+      currentPage: result.currentPage,
+      lastPage: result.lastPage,
+      extra: {
+        'escalated': result.escalated,
+        'awaiting_refund': result.awaitingRefund,
+      },
+    );
+  }
+
+  Future<void> _load() => _paged.refresh();
 
   Future<void> _open(ReturnRequest r) async {
     await Navigator.of(context).push(MaterialPageRoute(
@@ -59,7 +79,9 @@ class _AdminReturnsScreenState extends State<AdminReturnsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final page = _page;
+    final items = _paged.loaded ? _paged.items : null;
+    final escalated = _paged.extra['escalated'] as int?;
+    final awaitingRefund = _paged.extra['awaiting_refund'] as int?;
     return Scaffold(
       appBar: AppBar(title: const AppText('المرتجعات')),
       body: Column(
@@ -72,10 +94,10 @@ class _AdminReturnsScreenState extends State<AdminReturnsScreen> {
               segments: [
                 ButtonSegment(
                     value: 'escalated',
-                    label: _tabLabel('للإدارة', page?.escalated)),
+                    label: _tabLabel('للإدارة', escalated)),
                 ButtonSegment(
                     value: 'awaiting_refund',
-                    label: _tabLabel('للاسترداد', page?.awaitingRefund)),
+                    label: _tabLabel('للاسترداد', awaitingRefund)),
                 const ButtonSegment(value: 'all', label: AppText('الكل')),
               ],
               selected: {_tab},
@@ -89,20 +111,25 @@ class _AdminReturnsScreenState extends State<AdminReturnsScreen> {
             child: _error != null
                 ? AppStateMessage(
                     message: _error!, icon: Icons.error_outline, onRetry: _load)
-                : page == null
+                : items == null
                     ? const LoadingIndicator()
-                    : page.items.isEmpty
+                    : items.isEmpty
                         ? const AppStateMessage(
                             message: 'لا توجد طلبات إرجاع هنا.',
                             icon: Icons.assignment_return_outlined)
                         : RefreshIndicator(
                             onRefresh: _load,
                             color: AppColors.primary,
-                            child: ListView.builder(
+                            child: NotificationListener<ScrollNotification>(
+                              onNotification: _paged.onScroll,
+                              child: ListView.builder(
                               padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-                              itemCount: page.items.length,
+                              itemCount: items.length + 1,
                               itemBuilder: (_, i) {
-                                final r = page.items[i];
+                                if (i == items.length) {
+                                  return PagedListFooter(list: _paged);
+                                }
+                                final r = items[i];
                                 return Card(
                                   key: ValueKey('admin-return-${r.id}'),
                                   child: ListTile(
@@ -124,6 +151,7 @@ class _AdminReturnsScreenState extends State<AdminReturnsScreen> {
                                   ),
                                 );
                               },
+                              ),
                             ),
                           ),
           ),
@@ -420,7 +448,7 @@ class _RefundSheetState extends State<_RefundSheet> {
               decoration: InputDecoration(
                 labelText: context.tr('شحن إضافي (ل.س) — اختياري'),
                 helperText: d.maxExtraShipping > 0
-                    ? '≤ ${d.maxExtraShipping.toStringAsFixed(0)}'
+                    ? '≤ ${formatSyp(d.maxExtraShipping)}'
                     : null,
               ),
             ),

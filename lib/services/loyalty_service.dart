@@ -119,6 +119,14 @@ class CheckoutLoyalty {
   final int willEarn;
   final double spendPerPoint;
 
+  /// النقاط التي ستُستبدل فعلاً بحسب الخادم (من use_points بعد السقف والحد الأدنى)
+  final int pointsUsed;
+
+  /// خصم النقاط كما حسبه الخادم (ليرة). نسخة خادم قديمة بلا الحقل: نقاط × قيمة النقطة
+  final double? serverPointsDiscount;
+
+  double get pointsDiscount => serverPointsDiscount ?? pointsUsed * pointValue;
+
   const CheckoutLoyalty({
     required this.enabled,
     required this.balance,
@@ -127,6 +135,8 @@ class CheckoutLoyalty {
     required this.minRedeem,
     required this.willEarn,
     this.spendPerPoint = 10000,
+    this.pointsUsed = 0,
+    this.serverPointsDiscount,
   });
 
   bool get usable => enabled && maxUsable >= minRedeem && maxUsable > 0;
@@ -139,6 +149,9 @@ class CheckoutLoyalty {
         minRedeem: _i(j['min_redeem']),
         willEarn: _i(j['will_earn']),
         spendPerPoint: _d(j['spend_per_point']) > 0 ? _d(j['spend_per_point']) : 10000,
+        pointsUsed: _i(j['points_used']),
+        serverPointsDiscount:
+            j['points_discount'] == null ? null : _d(j['points_discount']),
       );
 }
 

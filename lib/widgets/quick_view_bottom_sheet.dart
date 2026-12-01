@@ -5,6 +5,7 @@ import '../config/theme.dart';
 import '../models/product.dart';
 import '../utils/add_to_cart_fly.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/money.dart';
 
 class QuickViewBottomSheet extends StatefulWidget {
   const QuickViewBottomSheet({super.key, required this.product});
@@ -207,7 +208,7 @@ class _QuickViewBottomSheetState extends State<QuickViewBottomSheet> {
                                     fontWeight: FontWeight.bold)),
                           ),
                         const SizedBox(height: 10),
-                        AppText('${_effectiveUnitPrice.toStringAsFixed(0)} ل.س',
+                        AppText('${formatSyp(_effectiveUnitPrice)} ل.س',
                             style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900,
@@ -354,10 +355,6 @@ class _QuickViewBottomSheetState extends State<QuickViewBottomSheet> {
                             productId: product.id,
                             quantity: _qty,
                             variantId: _variantId,
-                            specialPrice: deal || _hasVariants
-                                ? _effectiveUnitPrice
-                                : null,
-                            discountPercentage: deal ? discount : null,
                           );
                         }
                       : null,

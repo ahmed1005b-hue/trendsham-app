@@ -32,10 +32,13 @@ class _AdminStoriesScreenState extends State<AdminStoriesScreen> {
     setState(() => _error = null);
     try {
       final stories = await _service.stories();
+      if (!mounted) return;
       setState(() => _stories = stories);
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر تحميل الستوري.');
     }
   }

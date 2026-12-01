@@ -1,4 +1,5 @@
 import 'package:image_picker/image_picker.dart';
+import 'dart:convert';
 import 'dart:typed_data';
 import '../models/category.dart';
 import '../models/product.dart';
@@ -6,6 +7,7 @@ import '../models/seller_profile.dart';
 import '../models/coupon_story.dart';
 import '../models/order.dart';
 import 'api_client.dart';
+import '../models/page_result.dart';
 
 class AdminService {
   final ApiClient _api = ApiClient();
@@ -132,6 +134,12 @@ class AdminService {
     return '${(data as Map)['message'] ?? ''}';
   }
 
+  /// يُخرج موظفاً معتمداً من الفريق (يُوقف حسابه ويُخرجه من كل أجهزته).
+  Future<String> removeEmployee(int id) async {
+    final data = await _api.post('/admin/employees/$id/remove');
+    return '${(data is Map ? data['message'] : null) ?? ''}';
+  }
+
   Future<void> approveEmployee(int id) async {
     await _api.post('/admin/employees/$id/approve');
   }
@@ -201,14 +209,16 @@ class AdminService {
     await _api.delete('/admin/sellers/$id');
   }
 
-  Future<List<Product>> pendingProducts({
+  /// صفحة من منتجات المراجعة (20 في الصفحة).
+  Future<PageResult<Product>> pendingProducts({
     String filter = 'pending',
     bool employeeMode = false,
+    int page = 1,
   }) async {
     final data = await _api.get(
         employeeMode ? '/employee/products' : '/admin/products',
-        query: {'filter': filter});
-    return (data['data'] as List).map((p) => Product.fromJson(p)).toList();
+        query: {'filter': filter, 'page': page});
+    return PageResult.fromJson(data, Product.fromJson, page: page);
   }
 
   Future<void> approveProduct(int id, {bool employeeMode = false}) async {
@@ -223,20 +233,26 @@ class AdminService {
         .post('$prefix/products/$id/reject', body: {'rejection_note': note});
   }
 
+  /// [compareAtPrice] null يمسح الخصم. [stockShown] الكمية التي عُرضت في النموذج:
+  /// الخادم يطبّق الفرق عنها فقط، فلا يرجّع كمية بيعت أثناء فتح النموذج.
   Future<void> updateEmployeeProduct({
     required int id,
     required String name,
     required String description,
     required int categoryId,
     required double price,
+    double? compareAtPrice,
     required int stockQuantity,
+    required int stockShown,
   }) async {
     await _api.put('/employee/products/$id', body: {
       'name': name,
       'description': description,
       'category_id': categoryId,
       'price': price,
+      'compare_at_price': compareAtPrice,
       'stock_quantity': stockQuantity,
+      'stock_snapshot': jsonEncode({'product': stockShown}),
     });
   }
 
@@ -244,10 +260,12 @@ class AdminService {
     await _api.post('/employee/products/$id/archive');
   }
 
-  Future<List<dynamic>> withdrawals({String status = 'pending'}) async {
-    final data =
-        await _api.get('/admin/withdrawals', query: {'status': status});
-    return data['data'] as List;
+  /// صفحة من طلبات السحب (20 في الصفحة).
+  Future<PageResult<Map<String, dynamic>>> withdrawals(
+      {String status = 'pending', int page = 1}) async {
+    final data = await _api.get('/admin/withdrawals',
+        query: {'status': status, 'page': page});
+    return PageResult.fromJson(data, (m) => m, page: page);
   }
 
   Future<void> approveWithdrawal(int id) async {
@@ -341,24 +359,28 @@ class AdminService {
     return Map<String, dynamic>.from(data as Map);
   }
 
-  Future<void> updateSettings(Map<String, num> values) async {
+  /// أرقام الإعدادات وروابط التواصل (null يمسح الرابط).
+  Future<void> updateSettings(Map<String, Object?> values) async {
     await _api.put('/admin/settings', body: values);
   }
 
   // ===== إدارة الطلبات =====
   /// [view]: active | new | late | archived (للمدير). [query]: رقم الطلب أو اسم الزبون أو هاتفه.
-  Future<List<Order>> orders(
+  /// صفحة من الطلبات (20 في الصفحة).
+  Future<PageResult<Order>> orders(
       {bool employeeMode = false,
       String? query,
       String? view,
-      String? status}) async {
+      String? status,
+      int page = 1}) async {
     final data = await _api
         .get(employeeMode ? '/employee/orders' : '/admin/orders', query: {
       if (query != null && query.isNotEmpty) 'q': query,
       if (view != null && view != 'active') 'view': view,
       if (status != null && status.isNotEmpty) 'status': status,
+      'page': page,
     });
-    return (data['data'] as List).map((o) => Order.fromJson(o)).toList();
+    return PageResult.fromJson(data, Order.fromJson, page: page);
   }
 
   /// الزبون رفض استلام طرد: يُلغى الطرد وتعود كمياته، وأجرة شحنه دين عليه.
@@ -380,18 +402,14 @@ class AdminService {
     return Order.fromJson(data['data'] ?? data);
   }
 
+  /// رقم التتبع لكل طرد وحده من [AdminOperationsService.updateShipment]، لا من حالة الطلب.
   Future<Order> updateOrderStatus(int id, String status,
-      {String? trackingNumber,
-      String? reason,
-      bool employeeMode = false}) async {
+      {String? reason, bool employeeMode = false}) async {
     final prefix = employeeMode ? '/employee' : '/admin';
     final data = await _api.put('$prefix/orders/$id/status', body: {
       'status': status,
       // سبب الإلغاء إلزامي في الخادم ويصل للزبون والبائع
       if (reason != null && reason.isNotEmpty) 'reason': reason,
-      // الموظف لا يرى حقل رقم التتبع، والخادم لا يقبله منه
-      if (!employeeMode && trackingNumber != null && trackingNumber.isNotEmpty)
-        'tracking_number': trackingNumber,
     });
     return Order.fromJson(data['data'] ?? data);
   }

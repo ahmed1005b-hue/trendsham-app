@@ -5,7 +5,13 @@ import 'api_client.dart';
 import 'social_sign_in.dart';
 
 class AuthService {
-  final ApiClient _api = ApiClient();
+  AuthService({ApiClient? api}) : _api = api ?? ApiClient();
+
+  final ApiClient _api;
+
+  /// معرّف طلب التسجيل المعلّق (يعيده الخادم مع إرسال الرمز ويُرسل مع تأكيده):
+  /// من يسجّل بنفس الرقم لا يستبدل بيانات صاحبه.
+  String? _registrationId;
 
   /// رسالة من السيرفر عند آخر دخول (مثل: أُعيد تفعيل حسابك / أُلغي طلب الحذف).
   String? lastLoginNotice;
@@ -23,7 +29,7 @@ class AuthService {
     String? storeName,
     String? referralCode,
   }) async {
-    await _api.post(
+    final data = await _api.post(
       '/auth/register',
       withAuth: false,
       body: {
@@ -41,6 +47,8 @@ class AuthService {
           'referral_code': referralCode,
       },
     );
+    _registrationId =
+        data is Map ? data['registration_id']?.toString() : null;
   }
 
   Future<AppUser?> verifyRegistration({
@@ -48,15 +56,20 @@ class AuthService {
     required String code,
     XFile? identityDocument,
   }) async {
+    final fields = {
+      if (_registrationId != null) 'registration_id': _registrationId!,
+      'phone': phone,
+      'code': code,
+    };
     final data = identityDocument == null
         ? await _api.post(
             '/auth/register/verify',
             withAuth: false,
-            body: {'phone': phone, 'code': code},
+            body: fields,
           )
         : await _api.postMultipartNoAuth(
             '/auth/register/verify',
-            fields: {'phone': phone, 'code': code},
+            fields: fields,
             files: {'identity_document': identityDocument},
           );
 
@@ -153,10 +166,13 @@ class AuthService {
     );
   }
 
+  /// يمسح التوكن محلياً دائماً؛ فشل طلب الخروج على السيرفر (توكن منتهٍ مثلاً) لا يمنعه.
   Future<void> logout() async {
-    await SocialSignIn.signOutProviders();
     try {
+      await SocialSignIn.signOutProviders();
       await _api.post('/auth/logout');
+    } catch (_) {
+      // التوكن منتهٍ أو لا اتصال: الجلسة على السيرفر ستنتهي وحدها
     } finally {
       await _api.clearToken();
     }

@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:intl/intl.dart' show DateFormat;
 import '../../l10n/app_localizations.dart';
 import '../../config/theme.dart';
 import '../../models/order.dart';
 import '../../models/seller_parcel.dart';
 import '../../services/seller_service.dart';
-import '../../services/api_exception.dart';
+import '../../models/page_result.dart';
+import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
 import 'parcel_actions.dart';
 import 'seller_order_detail_screen.dart';
+import '../../utils/money.dart';
 
 /// طلبات المتجر: صف لكل طرد بحالة طرده هو، مع البحث والأقسام (نفس قائمة الموقع).
 class SellerOrdersScreen extends StatefulWidget {
@@ -25,10 +27,13 @@ class SellerOrdersScreen extends StatefulWidget {
 class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
   late final SellerService _service = widget.service ?? SellerService();
   final _search = TextEditingController();
-  final _money = NumberFormat.decimalPattern('en');
   late String _view = widget.initialView;
-  SellerOrdersPage? _page;
-  String? _error;
+  late final PagedList<SellerOrderRow> _paged = PagedList<SellerOrderRow>(
+    _fetch,
+    errorMessage: 'تعذّر تحميل الطلبات.',
+  )..addListener(_onPageChanged);
+
+  String? get _error => _paged.error;
 
   /// نفس أقسام الموقع (SellerParcelSearch::VIEWS)
   static const _views = {
@@ -50,21 +55,26 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _paged.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final page =
-          await _service.orders(query: _search.text.trim(), view: _view);
-      if (mounted) setState(() => _page = page);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'تعذّر تحميل الطلبات.');
-    }
+  void _onPageChanged() {
+    if (mounted) setState(() {});
   }
+
+  Future<PageResult<SellerOrderRow>> _fetch(int page) async {
+    final result = await _service.orders(
+        query: _search.text.trim(), view: _view, page: page);
+    return PageResult(
+      items: result.rows,
+      currentPage: result.currentPage,
+      lastPage: result.lastPage,
+      extra: {'counts': result.counts},
+    );
+  }
+
+  Future<void> _load() => _paged.refresh();
 
   Future<void> _openDetail(int orderId) async {
     await Navigator.of(context).push(MaterialPageRoute(
@@ -98,7 +108,9 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
   }
 
   Widget _buildFilters() {
-    final counts = _page?.counts ?? const <String, int>{};
+    final counts = _paged.extra['counts'] is Map<String, int>
+        ? _paged.extra['counts'] as Map<String, int>
+        : const <String, int>{};
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: Column(
@@ -148,7 +160,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
       return AppStateMessage(
           message: _error!, icon: Icons.error_outline, onRetry: _load);
     }
-    final rows = _page?.rows;
+    final rows = _paged.loaded ? _paged.items : null;
     if (rows == null) {
       return const LoadingIndicator();
     }
@@ -161,11 +173,16 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
           icon: Icons.receipt_long_outlined);
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.all(12),
-      itemCount: rows.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) => _buildRow(rows[index]),
+    return NotificationListener<ScrollNotification>(
+      onNotification: _paged.onScroll,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(12),
+        itemCount: rows.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (context, index) => index == rows.length
+            ? PagedListFooter(list: _paged)
+            : _buildRow(rows[index]),
+      ),
     );
   }
 
@@ -203,7 +220,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
                       textDirection: TextDirection.ltr,
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   const Spacer(),
-                  AppText('${_money.format(row.total)} ل.س',
+                  AppText('${formatSyp(row.total)} ل.س',
                       style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           color: AppColors.emerald)),

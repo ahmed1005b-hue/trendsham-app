@@ -12,6 +12,7 @@ import 'package:trendsham/screens/seller/seller_questions_screen.dart';
 import 'package:trendsham/screens/seller/seller_showcases_screen.dart';
 import 'package:trendsham/services/admin_operations_service.dart';
 import 'package:trendsham/services/seller_service.dart';
+import 'package:trendsham/models/page_result.dart';
 
 /// شاشات التطبيق التي تقابل صفحات الويب (المدير والبائع).
 class _FakeAdminOps extends AdminOperationsService {
@@ -141,7 +142,8 @@ class _FakeSellerService extends SellerService {
       answered[questionId] = answer;
 
   @override
-  Future<List<Product>> products() async => const [];
+  Future<PageResult<Product>> products({int page = 1}) async =>
+      const PageResult(items: []);
 }
 
 Future<void> _pump(WidgetTester tester, Widget screen) async {

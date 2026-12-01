@@ -5,11 +5,21 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trendsham/l10n/app_localizations.dart';
 import 'package:trendsham/models/order.dart';
+import 'package:trendsham/models/page_result.dart';
 import 'package:trendsham/screens/admin/admin_order_detail_screen.dart';
 import 'package:trendsham/screens/admin/admin_orders_screen.dart';
 import 'package:trendsham/services/admin_operations_service.dart';
 import 'package:trendsham/services/admin_service.dart';
 import 'package:trendsham/theme/theme_switcher.dart';
+
+/// ما يرسله الخادم لطرد «قيد المراجعة» (ShipmentController::nextParcelStatuses)
+const _pendingNext = [
+  'processing',
+  'shipped',
+  'in_transit',
+  'delivered',
+  'cancelled'
+];
 
 Order _order({
   String status = 'shipped',
@@ -32,7 +42,18 @@ Order _order({
       paymentStatus: 'unpaid',
       paymentMethod: 'cash_on_delivery',
       shipments: shipments ??
-          [Shipment(id: 3, status: 'shipped', sellerName: 'متجر الورد')],
+          [
+            Shipment(
+                id: 3,
+                status: 'shipped',
+                sellerName: 'متجر الورد',
+                nextStatuses: const [
+                  'pending',
+                  'processing',
+                  'in_transit',
+                  'delivered'
+                ])
+          ],
       timeline: timeline,
       archiveBlocker: archiveBlocker,
     );
@@ -44,13 +65,14 @@ class _FakeAdminService extends AdminService {
   final calls = <String>[];
 
   @override
-  Future<List<Order>> orders(
+  Future<PageResult<Order>> orders(
       {bool employeeMode = false,
       String? query,
       String? view,
-      String? status}) async {
+      String? status,
+      int page = 1}) async {
     calls.add('list:${query ?? ''}:${view ?? ''}:${status ?? ''}');
-    return [order];
+    return PageResult(items: [order]);
   }
 
   @override
@@ -82,6 +104,7 @@ class _FakeOperations extends AdminOperationsService {
   Future<Order> updateShipment(int orderId, int shipmentId,
       {required String status,
       int? shippingCompanyId,
+      bool sendCompany = true,
       String? trackingNumber,
       String? reason,
       bool employeeMode = false}) async {
@@ -227,8 +250,16 @@ void main() {
         AdminOrderDetailScreen(
             orderId: 7,
             service: _FakeAdminService(_order(status: 'pending', shipments: [
-              Shipment(id: 3, status: 'pending', sellerName: 'متجر الورد'),
-              Shipment(id: 4, status: 'pending', sellerName: 'متجر الأحذية'),
+              Shipment(
+                  id: 3,
+                  status: 'pending',
+                  sellerName: 'متجر الورد',
+                  nextStatuses: _pendingNext),
+              Shipment(
+                  id: 4,
+                  status: 'pending',
+                  sellerName: 'متجر الأحذية',
+                  nextStatuses: _pendingNext),
             ])),
             operations: operations));
     await tester.pumpAndSettle();

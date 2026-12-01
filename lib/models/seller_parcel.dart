@@ -150,8 +150,17 @@ class SellerOrderRow {
 
 /// صفحة من قائمة طلبات البائع مع عدد الطرود في كل قسم.
 class SellerOrdersPage {
-  const SellerOrdersPage({required this.rows, this.counts = const {}});
+  const SellerOrdersPage({
+    required this.rows,
+    this.counts = const {},
+    this.currentPage = 1,
+    this.lastPage = 1,
+  });
 
   final List<SellerOrderRow> rows;
   final Map<String, int> counts;
+
+  /// السيرفر يقسّم الطرود 20 في الصفحة.
+  final int currentPage;
+  final int lastPage;
 }

@@ -18,8 +18,8 @@ class ProductCard extends StatefulWidget {
   final VoidCallback? onImageLongPress;
   final VoidCallback? onCompareTap;
   final VoidCallback? onQuestionsTap;
-  final void Function(BuildContext sourceContext, String? imageUrl,
-      {double? specialPrice, int? discountPercentage})? onAddToCart;
+  final void Function(BuildContext sourceContext, String? imageUrl)?
+      onAddToCart;
   final bool autoPlayImages;
   final WidgetBuilder? openBuilder;
 
@@ -556,7 +556,7 @@ class _ProductCardState extends State<ProductCard> {
                         Builder(
                           builder: (btnContext) => Semantics(
                             button: true,
-                            label: 'أضف للسلة',
+                            label: context.tr('أضف للسلة'),
                             child: Material(
                               key: const ValueKey('product-card-add-to-cart'),
                               color: isDark
@@ -571,14 +571,7 @@ class _ProductCardState extends State<ProductCard> {
                                       btnContext,
                                       urls.isNotEmpty
                                           ? urls[safeIndex]
-                                          : widget.product.primaryImage?.url,
-                                      specialPrice:
-                                          widget.product.displayPrice <
-                                                  widget.product.price
-                                              ? widget.product.displayPrice
-                                              : null,
-                                      discountPercentage: widget
-                                          .product.displayDiscountPercentage);
+                                          : widget.product.primaryImage?.url);
                                 },
                                 child: SizedBox(
                                     width: 36,

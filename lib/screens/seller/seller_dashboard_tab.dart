@@ -1,8 +1,6 @@
 import '../../theme/theme_switcher.dart';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../l10n/app_localizations.dart';
 import '../../config/theme.dart';
 import '../../models/seller_profile.dart';
@@ -26,9 +24,11 @@ import 'seller_store_profile_screen.dart';
 import 'seller_questions_screen.dart';
 import 'seller_showcases_screen.dart';
 import 'seller_returns_screen.dart';
+import 'seller_application_screen.dart';
 import 'seller_shipping_settings_screen.dart';
 import 'seller_analytics_screen.dart';
 import '../messages/buyer_seller_messages_screen.dart';
+import '../../utils/money.dart';
 
 class SellerDashboardTab extends StatefulWidget {
   const SellerDashboardTab({super.key});
@@ -41,7 +41,6 @@ class _SellerDashboardTabState extends State<SellerDashboardTab> {
   final SellerService _service = SellerService();
   final SellerReturnService _returnService = SellerReturnService();
   int _requestedReturns = 0;
-  final ImagePicker _imagePicker = ImagePicker();
   Map<String, dynamic>? _data;
   String? _error;
 
@@ -79,51 +78,11 @@ class _SellerDashboardTabState extends State<SellerDashboardTab> {
     if (mounted) _loadRequestedReturns();
   }
 
+  /// نفس صفحة التحقق في الموقع: الوجهان ونوع الوثيقة ورقمها، لا الوجه الأمامي وحده.
   Future<void> _submitIdentityDocument() async {
-    final selected = await _imagePicker.pickImage(source: ImageSource.gallery);
-    if (selected == null) return;
-
-    final extension = selected.name.split('.').last.toLowerCase();
-    if (!{'jpg', 'jpeg', 'png', 'webp'}.contains(extension) ||
-        await File(selected.path).length() > 5 * 1024 * 1024) {
-      try {
-        await File(selected.path).delete();
-      } catch (_) {}
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content:
-                AppText('اختر JPG أو PNG أو WEBP بحجم لا يتجاوز 5 ميغابايت.'),
-          ),
-        );
-      }
-      return;
-    }
-
-    try {
-      await _service.submitIdentityDocument(selected);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('تم إرسال صورة الهوية للمراجعة.')),
-      );
-      await _load();
-    } on ApiException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: AppText(e.message)));
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: AppText('تعذّر إرسال صورة الهوية.')),
-        );
-      }
-    } finally {
-      try {
-        final file = File(selected.path);
-        if (await file.exists()) await file.delete();
-      } catch (_) {}
-    }
+    final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) => const SellerApplicationScreen()));
+    if (sent == true && mounted) await _load();
   }
 
   @override
@@ -281,7 +240,7 @@ class _SellerDashboardTabState extends State<SellerDashboardTab> {
           children: [
             _statCard(
               'إجمالي المبيعات',
-              '${totalSales.toStringAsFixed(0)} ل.س',
+              '${formatSyp(totalSales)} ل.س',
               Icons.trending_up,
               color: Colors.blue.shade700,
               bgColor: context.softTint(Colors.blue),
@@ -295,21 +254,21 @@ class _SellerDashboardTabState extends State<SellerDashboardTab> {
             ),
             _statCard(
               'عمولة المنصة (${store.commissionRate}%)',
-              '${commissionAmount.toStringAsFixed(0)} ل.س',
+              '${formatSyp(commissionAmount)} ل.س',
               Icons.account_balance,
               color: Colors.orange.shade800,
               bgColor: context.softTint(Colors.orange),
             ),
             _statCard(
               'صافي الأرباح',
-              '${netProfit.toStringAsFixed(0)} ل.س',
+              '${formatSyp(netProfit)} ل.س',
               Icons.monetization_on_outlined,
               color: AppColors.emerald,
               bgColor: context.softTint(AppColors.emerald),
             ),
             _statCard(
               'رصيد المحفظة',
-              '${walletBalance.toStringAsFixed(0)} ل.س',
+              '${formatSyp(walletBalance)} ل.س',
               Icons.account_balance_wallet_outlined,
               color: Colors.teal.shade700,
               bgColor: Colors.teal.shade50,

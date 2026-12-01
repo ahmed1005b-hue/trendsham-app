@@ -26,10 +26,10 @@ class _MyCouponsScreenState extends State<MyCouponsScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const AppText('كوبوناتي'),
-          bottom: const TabBar(tabs: [
-            Tab(text: 'متاحة'),
-            Tab(text: 'مستخدمة'),
-            Tab(text: 'منتهية'),
+          bottom: TabBar(tabs: [
+            Tab(text: context.tr('متاحة')),
+            Tab(text: context.tr('مستخدمة')),
+            Tab(text: context.tr('منتهية')),
           ]),
         ),
         body: TabBarView(children: [

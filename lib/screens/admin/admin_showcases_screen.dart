@@ -5,6 +5,7 @@ import '../../services/admin_operations_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
 import '../../widgets/showcase_section.dart';
+import '../../utils/money.dart';
 
 /// مراجعة حجوزات مساحات العرض + إدارة المساحات (الأسعار والسعة).
 class AdminShowcasesScreen extends StatelessWidget {
@@ -179,7 +180,7 @@ class _BookingsTabState extends State<_BookingsTab> {
                       '${s['store_name'] ?? ''} • ${s['slot'] ?? ''}',
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: AppText(
-                    '${s['start_date']} ← ${s['end_date']} • ${(s['amount'] as num?)?.toStringAsFixed(0) ?? 0} ل.س'
+                    '${s['start_date']} ← ${s['end_date']} • ${formatSyp(s['amount'] as num?)} ل.س'
                     '\n${kShowcaseStatusLabels[s['status']] ?? s['status']}'
                     ' • مشاهدات ${s['impressions'] ?? 0} • نقرات ${s['clicks'] ?? 0}'
                     '${s['rejection_reason'] != null ? '\nالسبب: ${s['rejection_reason']}' : ''}',
@@ -342,7 +343,7 @@ class _SlotsTabState extends State<_SlotsTab> {
             title: AppText('${s['name']} (${s['key']})',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: AppText(
-              '${(s['price_per_day'] as num?)?.toStringAsFixed(0)} ل.س/يوم • '
+              '${formatSyp(s['price_per_day'] as num?)} ل.س/يوم • '
               '${s['min_days']}-${s['max_days']} يوم • السعة ${s['capacity']}'
               '\nالمنتجات ${s['min_products']}-${s['max_products']} • الترتيب ${s['position']}',
             ),

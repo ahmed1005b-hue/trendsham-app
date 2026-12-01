@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../config/api_config.dart';
 import '../config/theme.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/money.dart';
 
 double _num(dynamic v) => double.tryParse(v?.toString() ?? '') ?? 0;
 Color _hex(String h) => Color(int.parse(h.replaceFirst('#', '0xFF')));
@@ -262,7 +263,7 @@ class _ProductCard extends StatelessWidget {
   final VoidCallback onTap;
   const _ProductCard({required this.product, required this.onTap});
 
-  String _fmt(double v) => '${v.toStringAsFixed(0)} ل.س';
+  String _fmt(double v) => '${formatSyp(v)} ل.س';
 
   @override
   Widget build(BuildContext context) {

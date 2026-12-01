@@ -86,11 +86,16 @@ class AdminReturn {
 }
 
 class AdminReturnsPage {
-  const AdminReturnsPage(this.items, this.escalated, this.awaitingRefund);
+  const AdminReturnsPage(this.items, this.escalated, this.awaitingRefund,
+      {this.currentPage = 1, this.lastPage = 1});
 
   final List<ReturnRequest> items;
   final int escalated;
   final int awaitingRefund;
+
+  /// السيرفر يقسّم المرتجعات 20 في الصفحة.
+  final int currentPage;
+  final int lastPage;
 }
 
 /// كوبون بائع بانتظار المراجعة أو مُراجَع.
@@ -212,10 +217,12 @@ class AdminReviewService {
   }
 
   // ===== المرتجعات =====
-  Future<AdminReturnsPage> returns({String tab = 'escalated'}) async {
-    final data =
-        _map(await _api.get('$returnsBase/returns', query: {'tab': tab}));
+  Future<AdminReturnsPage> returns(
+      {String tab = 'escalated', int page = 1}) async {
+    final data = _map(await _api
+        .get('$returnsBase/returns', query: {'tab': tab, 'page': page}));
     final counts = Map<String, dynamic>.from(data['counts'] ?? {});
+    final meta = data['meta'] is Map ? data['meta'] as Map : data;
     return AdminReturnsPage(
       (data['data'] as List? ?? const [])
           .whereType<Map>()
@@ -223,6 +230,8 @@ class AdminReviewService {
           .toList(),
       (counts['escalated'] as num?)?.toInt() ?? 0,
       (counts['awaiting_refund'] as num?)?.toInt() ?? 0,
+      currentPage: (meta['current_page'] as num?)?.toInt() ?? page,
+      lastPage: (meta['last_page'] as num?)?.toInt() ?? page,
     );
   }
 

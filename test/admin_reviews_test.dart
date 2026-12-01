@@ -47,7 +47,8 @@ class _FakeReviews extends AdminReviewService {
       };
 
   @override
-  Future<AdminReturnsPage> returns({String tab = 'escalated'}) async {
+  Future<AdminReturnsPage> returns(
+      {String tab = 'escalated', int page = 1}) async {
     calls.add('returns:$tab');
     return AdminReturnsPage([ReturnRequest.fromJson(_return())], 1, 0);
   }
@@ -90,7 +91,7 @@ class _FakeReviews extends AdminReviewService {
 }
 
 class _FakeAdmin extends AdminService {
-  Map<String, num>? saved;
+  Map<String, Object?>? saved;
 
   @override
   Future<Map<String, dynamic>> settings() async => {
@@ -101,7 +102,8 @@ class _FakeAdmin extends AdminService {
       };
 
   @override
-  Future<void> updateSettings(Map<String, num> values) async => saved = values;
+  Future<void> updateSettings(Map<String, Object?> values) async =>
+      saved = values;
 }
 
 Future<void> _open(WidgetTester tester, Widget home) async {

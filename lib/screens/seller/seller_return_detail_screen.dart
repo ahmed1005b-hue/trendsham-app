@@ -6,6 +6,7 @@ import '../../services/api_exception.dart';
 import '../../services/seller_return_service.dart';
 import '../../widgets/app_state_message.dart';
 import '../returns/return_detail_body.dart';
+import '../../widgets/text_prompt_dialog.dart';
 
 /// تفاصيل طلب إرجاع للبائع: موافقة أو رفض (بملاحظة) أو تأكيد الاستلام حسب actions.
 class SellerReturnDetailScreen extends StatefulWidget {
@@ -67,8 +68,9 @@ class _SellerReturnDetailScreenState extends State<SellerReturnDetailScreen> {
     String? error;
     bool submitting = false;
 
-    await showDialog<void>(
+    await showDialogDisposing<void>(
       context: context,
+      dispose: [note],
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: AppText(title),
@@ -138,7 +140,6 @@ class _SellerReturnDetailScreenState extends State<SellerReturnDetailScreen> {
         ),
       ),
     );
-    note.dispose();
   }
 
   Future<void> _approve() => _decide(

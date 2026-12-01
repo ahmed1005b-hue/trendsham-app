@@ -24,4 +24,63 @@ class SellerCouponService {
       _map(_map(await _api.post('/seller/coupons/$id/toggle'))['data']));
 
   Future<void> delete(int id) => _api.delete('/seller/coupons/$id');
+
+  /// إحصاءات الكوبون وآخر الطلبات التي استُخدم فيها (نفس صفحة الكوبون في الموقع).
+  Future<SellerCouponStats> stats(int id) async =>
+      SellerCouponStats.fromJson(_map(await _api.get('/seller/coupons/$id')));
+}
+
+/// طلب استُخدم فيه الكوبون.
+class SellerCouponOrder {
+  const SellerCouponOrder(
+      {required this.orderNumber,
+      required this.statusLabel,
+      required this.saving,
+      this.reversed = false});
+
+  final String orderNumber;
+  final String statusLabel;
+  final double saving;
+
+  /// أُلغي الخصم (أُلغي الطلب أو أُرجع)
+  final bool reversed;
+
+  factory SellerCouponOrder.fromJson(Map<String, dynamic> j) =>
+      SellerCouponOrder(
+        orderNumber: '${j['order_number'] ?? ''}',
+        statusLabel: '${j['status_label'] ?? j['status'] ?? ''}',
+        saving: (j['saving'] as num?)?.toDouble() ?? 0,
+        reversed: j['reversed'] == true,
+      );
+}
+
+class SellerCouponStats {
+  const SellerCouponStats({
+    required this.issued,
+    required this.redeemed,
+    required this.discountTotal,
+    required this.salesTotal,
+    this.recentOrders = const [],
+  });
+
+  final int issued;
+  final int redeemed;
+  final double discountTotal;
+  final double salesTotal;
+  final List<SellerCouponOrder> recentOrders;
+
+  factory SellerCouponStats.fromJson(Map<String, dynamic> j) {
+    final stats =
+        j['stats'] is Map ? Map<String, dynamic>.from(j['stats']) : const {};
+    return SellerCouponStats(
+      issued: (stats['issued'] as num?)?.toInt() ?? 0,
+      redeemed: (stats['redeemed'] as num?)?.toInt() ?? 0,
+      discountTotal: (stats['discount_total'] as num?)?.toDouble() ?? 0,
+      salesTotal: (stats['sales_total'] as num?)?.toDouble() ?? 0,
+      recentOrders: (j['recent_orders'] as List? ?? const [])
+          .whereType<Map>()
+          .map((o) => SellerCouponOrder.fromJson(Map<String, dynamic>.from(o)))
+          .toList(),
+    );
+  }
 }

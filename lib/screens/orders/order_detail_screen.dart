@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../models/order.dart';
 import '../../services/store_service.dart';
+import '../../services/seller_service.dart';
 import '../../services/checkout_service.dart';
 import '../../services/api_exception.dart';
 import '../../services/payment_api.dart';
@@ -15,6 +16,7 @@ import '../messages/buyer_seller_messages_screen.dart';
 import '../../widgets/saved_card_picker.dart';
 import '../../l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../utils/money.dart';
 
 /// رابط تتبع صالح للفتح خارج التطبيق (http/https فقط)
 bool _isWebLink(String? url) {
@@ -25,7 +27,11 @@ bool _isWebLink(String? url) {
 class OrderDetailScreen extends StatefulWidget {
   final int orderId;
 
-  const OrderDetailScreen({super.key, required this.orderId});
+  /// لتقييم المتجر (يُمرَّر في الاختبارات)
+  final SellerService? sellerService;
+
+  const OrderDetailScreen(
+      {super.key, required this.orderId, this.sellerService});
 
   @override
   State<OrderDetailScreen> createState() => _OrderDetailScreenState();
@@ -69,7 +75,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Future<void> _startPayment() async {
     if (_isPaying || _order == null) return;
     final choice = await chooseCardForPayment(context,
-        amountLabel: '${_order!.total.toStringAsFixed(0)} ل.س',
+        amountLabel: '${formatSyp(_order!.total)} ل.س',
         api: _paymentApi);
     if (choice == null || !mounted) return;
     setState(() {
@@ -194,11 +200,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     setState(() => _error = null);
     try {
       final order = await _orderService.show(widget.orderId);
+      if (!mounted) return;
       setState(() => _order = order);
       _loadReturnable();
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر تحميل الطلب.');
     }
   }
@@ -244,6 +253,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     setState(() => _isCancelling = true);
     try {
       final order = await _orderService.cancel(widget.orderId);
+      if (!mounted) return;
       setState(() => _order = order);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -284,6 +294,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     setState(() => _isCancelling = true);
     try {
       final order = await _orderService.cancelParcel(widget.orderId, parcel.id!);
+      if (!mounted) return;
       setState(() => _order = order);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -495,7 +506,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                           '${item.displayName} × ${item.quantity}'),
                                       Row(children: [
                                         AppText(
-                                            '${item.unitPrice.toStringAsFixed(0)} ل.س',
+                                            '${formatSyp(item.unitPrice)} ل.س',
                                             style: const TextStyle(
                                                 fontSize: 12,
                                                 color: AppColors.muted)),
@@ -505,7 +516,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                                 item.unitPrice) ...[
                                           const SizedBox(width: 6),
                                           AppText(
-                                              '${item.originalUnitPrice!.toStringAsFixed(0)} ل.س',
+                                              '${formatSyp(item.originalUnitPrice!)} ل.س',
                                               style: const TextStyle(
                                                   fontSize: 11,
                                                   color: AppColors.muted,
@@ -526,7 +537,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     ],
                                   ),
                                 ),
-                                AppText('${item.subtotal.toStringAsFixed(0)} ل.س'),
+                                AppText('${formatSyp(item.subtotal)} ل.س'),
                               ],
                             ),
                             if (item.canBeReviewed)
@@ -561,7 +572,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     children: [
                       const AppText('الإجمالي',
                           style: TextStyle(fontWeight: FontWeight.bold)),
-                      AppText('${order.total.toStringAsFixed(0)} ل.س',
+                      AppText('${formatSyp(order.total)} ل.س',
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                     ],
                   ),
@@ -619,7 +630,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                             fontSize: 12))),
                               if (shipment.refundAmount > 0)
                                 AppText(
-                                    'أُعيد لك ${shipment.refundAmount.toStringAsFixed(0)} ل.س عن هذا الطرد.',
+                                    'أُعيد لك ${formatSyp(shipment.refundAmount)} ل.س عن هذا الطرد.',
                                     style: const TextStyle(
                                         color: AppColors.emerald)),
                               if (shipment.canBeCancelled &&
@@ -657,6 +668,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   icon: const Icon(Icons.chat_bubble_outline,
                                       size: 16),
                                   label: const AppText('راسل البائع'),
+                                ),
+                              if (shipment.storeRating != null)
+                                Text(
+                                    context
+                                        .tr('تقييمك للمتجر: :rating/5')
+                                        .replaceAll(':rating',
+                                            '${shipment.storeRating}'),
+                                    key: ValueKey('store-rated-${shipment.id}'),
+                                    style: const TextStyle(
+                                        color: AppColors.emerald))
+                              else if (shipment.canRateStore)
+                                TextButton.icon(
+                                  key: ValueKey('rate-store-${shipment.id}'),
+                                  onPressed: () => _rateStore(order, shipment),
+                                  icon: const Icon(Icons.star_outline,
+                                      size: 16),
+                                  label: const AppText('قيّم المتجر'),
                                 ),
                             ],
                           ),
@@ -783,6 +811,32 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
+  /// تقييم واحد للمتجر على هذا الطلب (نفس نموذج صفحة الطلب في الموقع).
+  Future<void> _rateStore(Order order, Shipment shipment) async {
+    final item = order.items
+        .where((i) => i.vendorId == shipment.sellerProfileId)
+        .firstOrNull;
+    if (item == null) return;
+    final answer = await showDialog<({int rating, String comment})>(
+        context: context, builder: (_) => const StoreRatingDialog());
+    if (answer == null || !mounted) return;
+    try {
+      await (widget.sellerService ?? SellerService()).submitSellerReview(
+          item.id,
+          rating: answer.rating,
+          comment: answer.comment);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('شكراً لتقييمك المتجر.')));
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: AppText(e.message)));
+      }
+    }
+  }
+
   Future<void> _messageSeller(int storeId) async {
     try {
       final service = StoreService();
@@ -816,9 +870,72 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           children: [
             AppText(label),
             AppText(
-                '${value < 0 ? '- ' : ''}${value.abs().toStringAsFixed(0)} ل.س',
+                '${value < 0 ? '- ' : ''}${formatSyp(value.abs())} ل.س',
                 style: TextStyle(color: valueColor)),
           ],
         ),
       );
+}
+
+/// نجوم التقييم وتعليق اختياري. يعيد null عند التراجع.
+class StoreRatingDialog extends StatefulWidget {
+  const StoreRatingDialog({super.key});
+
+  @override
+  State<StoreRatingDialog> createState() => _StoreRatingDialogState();
+}
+
+class _StoreRatingDialogState extends State<StoreRatingDialog> {
+  int _rating = 0;
+  final _comment = TextEditingController();
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const AppText('قيّم المتجر'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 1; i <= 5; i++)
+                IconButton(
+                  key: ValueKey('store-star-$i'),
+                  onPressed: () => setState(() => _rating = i),
+                  icon: Icon(i <= _rating ? Icons.star : Icons.star_border,
+                      color: AppColors.gold),
+                ),
+            ],
+          ),
+          TextField(
+            key: const ValueKey('store-rating-comment'),
+            controller: _comment,
+            maxLength: 2000,
+            decoration:
+                InputDecoration(labelText: context.tr('تعليق (اختياري)')),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const AppText('تراجع')),
+        FilledButton(
+          key: const ValueKey('store-rating-submit'),
+          onPressed: _rating == 0
+              ? null
+              : () => Navigator.pop(
+                  context, (rating: _rating, comment: _comment.text.trim())),
+          child: const AppText('إرسال التقييم'),
+        ),
+      ],
+    );
+  }
 }

@@ -4,6 +4,7 @@ import '../models/coupon_story.dart';
 import '../models/product_review.dart';
 import '../models/product_question.dart';
 import 'api_client.dart';
+import '../models/page_result.dart';
 
 class ProductService {
   final ApiClient _api = ApiClient();
@@ -265,15 +266,17 @@ class CategoryService {
         .toList();
   }
 
-  Future<List<Product>> products(String slug,
-      {String? sort, double? minPrice, double? maxPrice}) async {
+  /// صفحة من منتجات القسم (20 في الصفحة) مع الترتيب ونطاق السعر.
+  Future<PageResult<Product>> products(String slug,
+      {String? sort, double? minPrice, double? maxPrice, int page = 1}) async {
     final data = await _api.get('/categories/$slug', withAuth: false, query: {
       'sort': sort,
       'min_price': minPrice,
       'max_price': maxPrice,
+      'page': page,
     });
 
-    return (data['data'] as List).map((p) => Product.fromJson(p)).toList();
+    return PageResult.fromJson(data, Product.fromJson, page: page);
   }
 }
 

@@ -9,6 +9,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/profile_and_notifications_service.dart';
 import '../../services/api_exception.dart';
 import '../../utils/image_picker_helper.dart';
+import '../../widgets/text_prompt_dialog.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -63,8 +64,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   /// يطلب كلمة السر الحالية لتأكيد تغيير البريد. null إن تراجع المستخدم.
   Future<String?> _askPassword(String message) async {
     final controller = TextEditingController();
-    final password = await showDialog<String>(
+    final password = await showDialogDisposing<String>(
       context: context,
+      dispose: [controller],
       builder: (ctx) => AlertDialog(
         title: const AppText('تأكيد تغيير البريد'),
         content: Column(
@@ -94,7 +96,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
     );
     await Future<void>.delayed(Duration.zero);
-    controller.dispose();
     return password;
   }
 
@@ -138,6 +139,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر حفظ التعديلات.');
     } finally {
       if (mounted) setState(() => _isLoading = false);

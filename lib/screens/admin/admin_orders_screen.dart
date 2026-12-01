@@ -4,9 +4,10 @@ import '../../l10n/app_localizations.dart';
 import '../../config/theme.dart';
 import '../../models/order.dart';
 import '../../services/admin_service.dart';
-import '../../services/api_exception.dart';
+import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
 import 'admin_order_detail_screen.dart';
+import '../../utils/money.dart';
 
 class AdminOrdersScreen extends StatefulWidget {
   final bool employeeMode;
@@ -30,8 +31,18 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   final _search = TextEditingController();
   late String _view = widget.initialView;
   String? _status;
-  List<Order>? _orders;
-  String? _error;
+  late final PagedList<Order> _paged = PagedList<Order>(
+    (page) => _service.orders(
+        employeeMode: widget.employeeMode,
+        query: _search.text.trim(),
+        view: _view,
+        status: _status,
+        page: page),
+    errorMessage: 'تعذّر تحميل الطلبات.',
+  )..addListener(_onPageChanged);
+
+  List<Order>? get _orders => _paged.loaded ? _paged.items : null;
+  String? get _error => _paged.error;
 
   /// نفس عروض الموقع (StaffOrderSearch)؛ الأرشيف للمدير وحده
   Map<String, String> get _views => {
@@ -50,25 +61,15 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _paged.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final orders = await _service.orders(
-          employeeMode: widget.employeeMode,
-          query: _search.text.trim(),
-          view: _view,
-          status: _status);
-      if (!mounted) return;
-      setState(() => _orders = orders);
-    } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } catch (_) {
-      setState(() => _error = 'تعذّر تحميل الطلبات.');
-    }
+  void _onPageChanged() {
+    if (mounted) setState(() {});
   }
+
+  Future<void> _load() => _paged.refresh();
 
   @override
   Widget build(BuildContext context) {
@@ -166,10 +167,13 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       color: AppColors.primary,
-      child: ListView.builder(
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _paged.onScroll,
+        child: ListView.builder(
         padding: const EdgeInsets.all(12),
-        itemCount: _orders!.length,
+        itemCount: _orders!.length + 1,
         itemBuilder: (context, index) {
+          if (index == _orders!.length) return PagedListFooter(list: _paged);
           final order = _orders![index];
           return Card(
             margin: const EdgeInsets.only(bottom: 12),
@@ -194,6 +198,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
             ),
           );
         },
+        ),
       ),
     );
   }
@@ -206,7 +211,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     final stores = order.shipments.length > 1
         ? ' • ${context.tr(':n متاجر').replaceAll(':n', '${order.shipments.length}')}'
         : '';
-    return '$total: ${order.total.toStringAsFixed(0)} $currency • '
+    return '$total: ${formatSyp(order.total)} $currency • '
         '${context.tr(order.paymentStatusLabel)}\n'
         '$status: ${context.tr(order.statusLabel)}$stores';
   }

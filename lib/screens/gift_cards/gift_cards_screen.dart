@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/api_exception.dart';
 import '../../services/gift_card_service.dart';
 import '../../widgets/shimmer_loading.dart';
+import '../../utils/money.dart';
 
 /// «بطاقات الهدايا»: الرصيد، إدخال كود، شراء بطاقة بالبنك، والبطاقات المشتراة.
 class GiftCardsScreen extends StatefulWidget {
@@ -126,7 +127,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
 
   Future<void> _share(GiftCard card) async {
     final text = context.tr(
-        'هدية لك من TrendSham: بطاقة بقيمة ${card.amount.toStringAsFixed(0)} ل.س. '
+        'هدية لك من TrendSham: بطاقة بقيمة ${formatSyp(card.amount)} ل.س. '
         'أدخل الكود ${card.code} في صفحة «بطاقات الهدايا».');
     await SharePlus.instance.share(ShareParams(
         text: card.message == null ? text : '${card.message}\n\n$text'));
@@ -177,7 +178,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
                               title: Text(m.label),
                               subtitle: Text(m.date),
                               trailing: Text(
-                                '${m.amount > 0 ? '+' : ''}${m.amount.toStringAsFixed(0)}',
+                                '${m.amount > 0 ? '+' : ''}${formatSyp(m.amount)}',
                                 textDirection: TextDirection.ltr,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -204,7 +205,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const AppText('رصيد الهدايا',
               style: TextStyle(color: Colors.white70)),
-          AppText('${s.balance.toStringAsFixed(0)} ل.س',
+          AppText('${formatSyp(s.balance)} ل.س',
               style: const TextStyle(
                   color: Color(0xFFF1D9A0),
                   fontSize: 30,
@@ -258,7 +259,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
                 runSpacing: 8,
                 children: s.presets
                     .map((p) => ChoiceChip(
-                          label: AppText('${p.toStringAsFixed(0)} ل.س'),
+                          label: AppText('${formatSyp(p)} ل.س'),
                           selected: _amount == p,
                           onSelected: (_) => setState(() => _amount = p),
                         ))
@@ -313,7 +314,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(
-                child: AppText('${c.amount.toStringAsFixed(0)} ل.س',
+                child: AppText('${formatSyp(c.amount)} ل.س',
                     style: const TextStyle(
                         fontWeight: FontWeight.bold, fontSize: 16)),
               ),

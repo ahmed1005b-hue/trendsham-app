@@ -19,8 +19,10 @@ class SellerApplicationService {
     required XFile identityDocument,
     XFile? identityDocumentBack,
   }) async {
+    // نفس نموذج الموقع (become-seller / identity-verification): يعمل للبائع ولصاحب الحساب
+    // الذي لم يُنشأ متجره بعد ('/seller/application' للبائع ذي المتجر فقط)
     final data = await _api.postMultipart(
-      '/seller/application',
+      '/seller-application',
       fields: {
         'store_name': storeName,
         if (storeDescription != null && storeDescription.isNotEmpty)

@@ -11,6 +11,15 @@ Order _order(
         bool paid = false,
         List<Shipment> shipments = const []}) =>
     Order(
+      // ما يرسله الخادم (StaffOrderStatusChanger::nextStatuses)
+      nextStatuses: status == 'cancelled'
+          ? const []
+          : [
+              'processing',
+              'shipped',
+              'delivered',
+              if (!paid) 'cancelled'
+            ],
       id: 7,
       orderNumber: 'TS-7',
       status: status,
@@ -39,9 +48,7 @@ class _FakeAdminService extends AdminService {
 
   @override
   Future<Order> updateOrderStatus(int id, String status,
-      {String? trackingNumber,
-      String? reason,
-      bool employeeMode = false}) async {
+      {String? reason, bool employeeMode = false}) async {
     calls.add('status:$status:${reason ?? ''}');
     return order = _order(status: status);
   }

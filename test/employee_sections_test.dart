@@ -26,7 +26,27 @@ class _FakeAdminService extends AdminService {
     saved[id] = sections;
     return 'تم الحفظ';
   }
+
+  final removed = <int>[];
+
+  @override
+  Future<String> removeEmployee(int id) async {
+    removed.add(id);
+    return 'أُخرج من الفريق';
+  }
 }
+
+Widget _app(AdminService service) => MaterialApp(
+      locale: const Locale('ar'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: Scaffold(body: AdminEmployeeSectionsTab(service: service)),
+    );
 
 AppUser _employee(List<String>? sections) => AppUser.fromJson({
       'id': 1,
@@ -71,6 +91,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(service.saved[5], unorderedEquals(['support', 'products']));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('admin removes an employee from the team after confirming',
+      (tester) async {
+    final service = _FakeAdminService();
+    await tester.pumpWidget(_app(service));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('remove-employee-5')));
+    await tester.pumpAndSettle();
+    expect(service.removed, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('confirm-remove-employee')));
+    await tester.pumpAndSettle();
+
+    expect(service.removed, [5]);
     expect(tester.takeException(), isNull);
   });
 }

@@ -1,4 +1,5 @@
 import '../config/api_config.dart';
+import '../utils/money.dart';
 
 class CouponModel {
   final int id;
@@ -25,7 +26,7 @@ class CouponModel {
 
   String get valueLabel => type == 'percentage'
       ? '${value.toStringAsFixed(0)}%'
-      : '${value.toStringAsFixed(0)} ل.س';
+      : '${formatSyp(value)} ل.س';
 
   factory CouponModel.fromJson(Map<String, dynamic> json) {
     return CouponModel(

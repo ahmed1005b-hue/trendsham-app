@@ -19,9 +19,10 @@ class SellerReviewModel {
       id: (json['id'] as num?)?.toInt() ?? 0,
       rating: (json['rating'] as num?)?.toInt() ?? 0,
       comment: json['comment'] as String?,
-      userName: json['user'] is Map
-          ? (json['user'] as Map)['name'] as String?
-          : null,
+      userName: json['customer_name'] as String? ??
+          (json['user'] is Map
+              ? (json['user'] as Map)['name'] as String?
+              : null),
       createdAt: json['created_at'] as String?,
       productName: json['product_name'] as String?,
     );

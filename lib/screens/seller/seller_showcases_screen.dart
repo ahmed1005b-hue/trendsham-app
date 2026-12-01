@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../../l10n/app_localizations.dart';
+import '../../utils/money.dart';
 import '../../config/theme.dart';
 import '../../models/product.dart';
 import '../../services/api_exception.dart';
@@ -8,7 +9,7 @@ import '../../services/seller_service.dart';
 import '../../widgets/app_state_message.dart';
 import '../../widgets/showcase_section.dart';
 
-String _money(num? v) => '${NumberFormat('#,##0.##').format(v ?? 0)} ل.س';
+String _money(num? v) => '${formatSyp(v)} ل.س';
 
 /// حجوزات مساحات العرض الخاصة بالبائع.
 class SellerShowcasesScreen extends StatefulWidget {
@@ -288,10 +289,14 @@ class _SellerShowcaseCreateScreenState
 
   Future<void> _loadProducts() async {
     try {
-      final all = await _service.products();
+      final all = await _service.allProducts();
       if (!mounted) return;
       setState(() => _products = all
-          .where((p) => p.status == 'active' && p.stockQuantity > 0)
+          // منتج ظاهر للزوار فقط (وافقت عليه الإدارة) وله مخزون، كما يشترط الخادم
+          .where((p) =>
+              p.status == 'active' &&
+              p.adminApproved != false &&
+              p.stockQuantity > 0)
           .toList());
     } catch (_) {
       if (mounted) setState(() => _products = const []);

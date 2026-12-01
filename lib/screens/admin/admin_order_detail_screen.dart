@@ -7,6 +7,7 @@ import '../../services/admin_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
 import '../../widgets/order_tracker_timeline.dart';
+import '../../utils/money.dart';
 
 class AdminOrderDetailScreen extends StatefulWidget {
   final int orderId;
@@ -33,21 +34,6 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
   Order? _order;
   String? _error;
 
-  /// نفس قواعد الخادم (StaffOrderStatusChanger): للأمام فقط، و«مدفوع» من زر تأكيد الدفع،
-  /// والإلغاء قبل الشحن ولغير المدفوع.
-  static const _rank = {
-    'pending': 0,
-    'paid': 0,
-    'processing': 1,
-    'shipped': 2,
-    'delivered': 3,
-  };
-  static const _staffStatuses = [
-    'processing',
-    'shipped',
-    'delivered',
-    'cancelled'
-  ];
   static const _refundMethods = {
     'card': 'إلى بطاقة الزبون',
     'bank_transfer': 'تحويل بنكي',
@@ -60,7 +46,6 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
   static const _paidCancelMessage =
       'هذا الطلب مدفوع، فيلغيه المدير مع تسجيل رد المال للزبون.';
   String? _selectedStatus;
-  final TextEditingController _trackingController = TextEditingController();
   bool _isUpdating = false;
 
   @override
@@ -79,9 +64,6 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
       setState(() {
         _order = order;
         _selectedStatus = null;
-        _trackingController.text = order.shipments.isNotEmpty
-            ? (order.shipments.first.trackingNumber ?? '')
-            : '';
       });
     } on ApiException catch (e) {
       setState(() => _error = e.message);
@@ -89,13 +71,6 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
       setState(() => _error = 'تعذّر تحميل الطلب.');
     }
   }
-
-  List<String> _nextStatuses(Order order) => _staffStatuses.where((s) {
-        if (s == 'cancelled') {
-          return !order.hasShipped && !order.needsRefundBeforeCancel;
-        }
-        return (_rank[s] ?? 0) > (_rank[order.status] ?? 0);
-      }).toList();
 
   /// يطلب سبب الإلغاء. null عند التراجع.
   Future<String?> _askReason() => showDialog<String>(
@@ -123,16 +98,12 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
       final updatedOrder = await _service.updateOrderStatus(
         widget.orderId,
         status,
-        trackingNumber: _trackingController.text.trim(),
         reason: reason,
         employeeMode: widget.employeeMode,
       );
       setState(() {
         _order = updatedOrder;
         _selectedStatus = null;
-        _trackingController.text = updatedOrder.shipments.isNotEmpty
-            ? (updatedOrder.shipments.first.trackingNumber ?? '')
-            : '';
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -145,12 +116,6 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
     } finally {
       if (mounted) setState(() => _isUpdating = false);
     }
-  }
-
-  @override
-  void dispose() {
-    _trackingController.dispose();
-    super.dispose();
   }
 
   Future<void> _applyOrderAction(
@@ -221,18 +186,16 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
     final tracking = TextEditingController(text: shipment.trackingNumber ?? '');
     final reason = TextEditingController();
     String status = shipment.status;
-    // نفس قواعد الخادم: المُسلَّم لا يتغيّر، والمشحون لا يُلغى (بل رفض الاستلام)
-    final statuses = Shipment.statusLabels.entries
-        .where((e) => e.key != 'returned' || shipment.status == 'returned')
-        .where((e) =>
-            e.key != 'cancelled' ||
-            !shipment.hasShipped ||
-            shipment.status == 'cancelled')
+    // الحالات من الخادم (ShipmentController::assertParcelAllowed): الحالية ثم ما يقبله الآن
+    final statuses = [shipment.status, ...shipment.nextStatuses]
+        .map((s) => MapEntry(s, Shipment.labelFor(s, shipment.deliveryMode)))
         .toList();
-    int? companyId = companies
-        .where((c) => c['name'] == shipment.shippingCompany)
-        .map((c) => (c['id'] as num).toInt())
-        .firstOrNull;
+    final companyIds = companies.map((c) => (c['id'] as num).toInt()).toSet();
+    // المطابقة بالرقم؛ شركة غير معروفة لا تُرسل فتبقى كما هي في الخادم
+    final knownCompany = shipment.shippingCompanyId == null ||
+        companyIds.contains(shipment.shippingCompanyId);
+    int? companyId = knownCompany ? shipment.shippingCompanyId : null;
+    var companyTouched = false;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -247,9 +210,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
               children: [
                 DropdownButtonFormField<String>(
                   key: const ValueKey('parcel-status'),
-                  initialValue: Shipment.statusLabels.containsKey(status)
-                      ? status
-                      : 'pending',
+                  initialValue: status,
                   decoration: InputDecoration(
                       labelText: AppLocalizations.of(context)
                           .translate('حالة الشحنة')),
@@ -257,7 +218,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                       .map((e) => DropdownMenuItem(
                           value: e.key, child: AppText(e.value)))
                       .toList(),
-                  onChanged: shipment.isLocked
+                  onChanged: shipment.nextStatuses.isEmpty
                       ? null
                       : (v) => setDialog(() => status = v!),
                 ),
@@ -295,7 +256,10 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                             value: (c['id'] as num).toInt(),
                             child: AppText('${c['name']}'))),
                   ],
-                  onChanged: (v) => setDialog(() => companyId = v),
+                  onChanged: (v) => setDialog(() {
+                    companyId = v;
+                    companyTouched = true;
+                  }),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -334,6 +298,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
         shipment.id!,
         status: status,
         shippingCompanyId: companyId,
+        sendCompany: knownCompany || companyTouched,
         trackingNumber: tracking.text.trim(),
         reason: cancelReason,
         employeeMode: widget.employeeMode,
@@ -382,8 +347,10 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
   }
 
   Widget _buildPaymentCard(Order order) {
-    final canConfirm =
-        !order.isPaid && (order.paymentStatus ?? '').toLowerCase() != 'failed';
+    // المُسترد والملغى لا يُؤكَّد دفعهما
+    final canConfirm = !order.isPaid &&
+        !['failed', 'refunded', 'cancelled']
+            .contains((order.paymentStatus ?? '').toLowerCase());
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -615,7 +582,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                     decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                         contentPadding: EdgeInsets.symmetric(horizontal: 12)),
-                    items: _nextStatuses(order)
+                    items: order.nextStatuses
                         .map((s) => DropdownMenuItem(
                             value: s,
                             child: AppText(Order.statusLabels[s] ?? s)))
@@ -640,20 +607,6 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                               TextStyle(fontSize: 12, color: AppColors.muted)),
                     ),
                   const SizedBox(height: 12),
-                ],
-                if (!widget.employeeMode) ...[
-                  const AppText('رقم بوليصة الشحن (اختياري):'),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _trackingController,
-                    decoration: InputDecoration(
-                      border: const OutlineInputBorder(),
-                      hintText: AppLocalizations.of(context)
-                          .translate('أدخل رقم التتبع هنا ليراه العميل...'),
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                  ),
                 ],
                 const SizedBox(height: 16),
                 if (order.status != 'cancelled')
@@ -747,7 +700,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                           Expanded(
                               child: AppText(
                                   '${item.displayName} × ${item.quantity}')),
-                          AppText('${item.subtotal.toStringAsFixed(0)} ل.س'),
+                          AppText('${formatSyp(item.subtotal)} ل.س'),
                         ],
                       ),
                     )),
@@ -757,7 +710,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                   children: [
                     const AppText('الإجمالي',
                         style: TextStyle(fontWeight: FontWeight.bold)),
-                    AppText('${order.total.toStringAsFixed(0)} ل.س',
+                    AppText('${formatSyp(order.total)} ل.س',
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                   ],
                 ),
@@ -890,7 +843,7 @@ class _RefundDialogState extends State<_RefundDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final amount = '${widget.amount.toStringAsFixed(0)} ل.س';
+    final amount = '${formatSyp(widget.amount)} ل.س';
     return AlertDialog(
       title: const AppText('إلغاء الطلب المدفوع وتسجيل رد المال'),
       content: SingleChildScrollView(

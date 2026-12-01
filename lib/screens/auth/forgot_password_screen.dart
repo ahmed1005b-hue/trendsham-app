@@ -41,9 +41,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
       );
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() =>
           _errorMessage = AppLocalizations.of(context).translate(e.message));
     } catch (_) {
+      if (!mounted) return;
       setState(() => _errorMessage = 'تعذّر الاتصال بالخادم.');
     } finally {
       if (mounted) setState(() => _isLoading = false);

@@ -8,7 +8,11 @@ import '../../widgets/app_state_message.dart';
 /// حقل رقمي في إعدادات المنصة.
 class _Field {
   const _Field(this.key, this.label,
-      {this.hint, this.suffix, this.money = false, this.integer = true});
+      {this.hint,
+      this.suffix,
+      this.money = false,
+      this.integer = true,
+      this.text = false});
 
   final String key;
   final String label;
@@ -18,6 +22,9 @@ class _Field {
   /// مبلغ بالليرة (يقبل كسوراً)
   final bool money;
   final bool integer;
+
+  /// نص (رابط أو رقم واتساب)، والفارغ يُرسل null فيُخفي أيقونته
+  final bool text;
 }
 
 /// قسم من الإعدادات (نفس أقسام صفحة الإعدادات في الموقع).
@@ -77,7 +84,26 @@ const _sections = [
     intro:
         'عدد الأيام لكل مرحلة من مسار الإرجاع. التغيير يطبّق على المهل اللي تبدأ بعد الحفظ.',
   ),
+  _Section(
+    'حسابات التواصل الاجتماعي',
+    [
+      _Field('social_instagram', 'إنستغرام', text: true),
+      _Field('social_facebook', 'فيسبوك', text: true),
+      _Field('social_tiktok', 'تيك توك', text: true),
+      _Field('social_x', 'X', text: true),
+      _Field('social_whatsapp', 'رقم واتساب',
+          hint: 'مع رمز الدولة. يُفتح منه محادثة واتساب مباشرة.', text: true),
+    ],
+    intro:
+        'الصق رابط كل حساب كما يظهر في المتصفح. تظهر أيقونته أسفل الموقع فوراً، والخانة الفارغة لا تظهر أيقونتها.',
+  ),
 ];
+
+final _textKeys = {
+  for (final section in _sections)
+    for (final f in section.fields)
+      if (f.text) f.key
+};
 
 class AdminSettingsScreen extends StatefulWidget {
   const AdminSettingsScreen({super.key, this.service});
@@ -134,11 +160,15 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
         ..clear()
         ..addAll(data.keys.where(_controllers.containsKey));
       for (final key in _known) {
-        _controllers[key]!.text = _plain(data[key]);
+        _controllers[key]!.text = _textKeys.contains(key)
+            ? (data[key]?.toString() ?? '')
+            : _plain(data[key]);
       }
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر تحميل الإعدادات.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -146,10 +176,14 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
   }
 
   Future<void> _save() async {
-    final values = <String, num>{};
+    final values = <String, Object?>{};
     for (final section in _sections) {
       for (final f in section.fields.where((f) => _known.contains(f.key))) {
         final text = _controllers[f.key]!.text.trim();
+        if (f.text) {
+          values[f.key] = text.isEmpty ? null : text;
+          continue;
+        }
         final value = f.integer ? int.tryParse(text) : num.tryParse(text);
         if (value == null) {
           setState(() => _error = 'أدخل أرقام صحيحة.');
@@ -170,8 +204,10 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: AppText('تم حفظ الإعدادات.')));
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر حفظ الإعدادات.');
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -224,8 +260,14 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                           child: TextField(
                             key: ValueKey('setting-${f.key}'),
                             controller: _controllers[f.key],
-                            keyboardType: TextInputType.numberWithOptions(
-                                decimal: !f.integer),
+                            keyboardType: f.text
+                                ? (f.key == 'social_whatsapp'
+                                    ? TextInputType.phone
+                                    : TextInputType.url)
+                                : TextInputType.numberWithOptions(
+                                    decimal: !f.integer),
+                            textDirection:
+                                f.text ? TextDirection.ltr : null,
                             decoration: InputDecoration(
                               labelText: context.tr(f.label),
                               helperText:

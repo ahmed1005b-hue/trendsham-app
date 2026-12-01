@@ -3,6 +3,45 @@ import 'package:flutter/material.dart';
 import '../config/theme.dart';
 import '../l10n/app_localizations.dart';
 
+/// مثل showDialog، لكنه يغلق حقول النافذة [dispose] بعد أن تختفي النافذة فعلاً:
+/// showDialog يعود فور الضغط والحقل ما زال مرسوماً أثناء حركة الإغلاق،
+/// فإغلاقه حينها يرمي «used after being disposed».
+Future<T?> showDialogDisposing<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  required List<ChangeNotifier> dispose,
+  bool barrierDismissible = true,
+}) =>
+    showDialog<T>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      builder: (dialogContext) =>
+          _DisposeWith(notifiers: dispose, child: builder(dialogContext)),
+    );
+
+class _DisposeWith extends StatefulWidget {
+  const _DisposeWith({required this.notifiers, required this.child});
+
+  final List<ChangeNotifier> notifiers;
+  final Widget child;
+
+  @override
+  State<_DisposeWith> createState() => _DisposeWithState();
+}
+
+class _DisposeWithState extends State<_DisposeWith> {
+  @override
+  void dispose() {
+    for (final notifier in widget.notifiers) {
+      notifier.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// نافذة تطلب نصاً (سبب أو ملاحظة) وتعيده، أو null عند الإلغاء.
 /// النافذة تملك حقلها، فلا يُغلق الحقل قبل انتهاء حركة الإغلاق.
 Future<String?> showTextPrompt(

@@ -8,6 +8,7 @@ import '../../services/admin_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
 import '../seller/seller_wallet_screen.dart';
+import '../../widgets/text_prompt_dialog.dart';
 
 class AdminSellersScreen extends StatefulWidget {
   const AdminSellersScreen({super.key});
@@ -35,13 +36,16 @@ class _AdminSellersScreenState extends State<AdminSellersScreen> {
       final sellers = _status == 'approved'
           ? await _service.approvedSellers()
           : await _service.sellers(status: _status);
+      if (!mounted) return;
       setState(() {
         _sellers = sellers;
         _identityDocumentFutures.clear();
       });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذر تحميل البائعين.');
     }
   }
@@ -213,8 +217,9 @@ class _AdminSellersScreenState extends State<AdminSellersScreen> {
   Future<void> _editCommission(SellerProfileModel seller) async {
     final controller = TextEditingController(
         text: seller.commissionRateOverride?.toString() ?? '');
-    final commissionRate = await showDialog<int?>(
+    final commissionRate = await showDialogDisposing<int?>(
       context: context,
+      dispose: [controller],
       builder: (dialogContext) => AlertDialog(
         title: AppText('عمولة ${seller.storeName}'),
         content: Column(
@@ -265,7 +270,6 @@ class _AdminSellersScreenState extends State<AdminSellersScreen> {
         ],
       ),
     );
-    controller.dispose();
     if (commissionRate == null || !mounted) return;
 
     try {

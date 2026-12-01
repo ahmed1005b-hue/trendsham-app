@@ -1,4 +1,5 @@
 ﻿import '../models/notification.dart';
+import '../models/page_result.dart';
 import '../models/product.dart';
 import '../models/user.dart';
 import 'package:image_picker/image_picker.dart';
@@ -21,11 +22,10 @@ class FavoriteService {
 class NotificationService {
   final ApiClient _api = ApiClient();
 
-  Future<List<AppNotification>> list() async {
-    final data = await _api.get('/notifications');
-    return (data['data'] as List)
-        .map((n) => AppNotification.fromJson(n))
-        .toList();
+  /// صفحة من الإشعارات (20 في الصفحة).
+  Future<PageResult<AppNotification>> list({int page = 1}) async {
+    final data = await _api.get('/notifications', query: {'page': page});
+    return PageResult.fromJson(data, AppNotification.fromJson, page: page);
   }
 
   Future<int> unreadCount() async {

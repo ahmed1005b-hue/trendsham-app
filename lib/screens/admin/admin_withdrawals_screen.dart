@@ -6,7 +6,12 @@ import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/admin_service.dart';
 import '../../services/api_exception.dart';
+import '../../utils/image_picker_helper.dart';
+import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
+import '../../widgets/text_prompt_dialog.dart';
+import '../../utils/money.dart';
+import '../../utils/withdrawal_receipt.dart';
 
 /// تحويل أرباح البائعين: موافقة (خصم من المحفظة) ← تحويل ← تسجيل رقم الحوالة، أو فشل (إرجاع المبلغ).
 class AdminWithdrawalsScreen extends StatefulWidget {
@@ -19,9 +24,19 @@ class AdminWithdrawalsScreen extends StatefulWidget {
 
 class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
   late final AdminService _service = widget.service ?? AdminService();
-  List<dynamic>? _requests;
-  String? _error;
   String _status = 'open';
+  late final PagedList<Map<String, dynamic>> _paged =
+      PagedList<Map<String, dynamic>>(
+    (page) => _service.withdrawals(status: _status, page: page),
+    errorMessage: 'تعذّر تحميل الطلبات.',
+  )..addListener(_onPageChanged);
+
+  /// إجراء قيد التنفيذ: يمنع الضغط المزدوج (خصم أو تحويل مرتين).
+  bool _busy = false;
+
+  List<Map<String, dynamic>>? get _requests =>
+      _paged.loaded ? _paged.items : null;
+  String? get _error => _paged.error;
 
   static const _filters = {
     'open': 'بحاجة لإجراء',
@@ -49,19 +64,21 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final requests = await _service.withdrawals(status: _status);
-      if (mounted) setState(() => _requests = requests);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'تعذّر تحميل الطلبات.');
-    }
+  @override
+  void dispose() {
+    _paged.dispose();
+    super.dispose();
   }
 
+  void _onPageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _load() => _paged.refresh();
+
   Future<void> _act(Future<void> Function() action, String success) async {
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
       await action();
       _toast(success);
@@ -70,6 +87,8 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
       _toast(e.message);
     } catch (_) {
       _toast('تعذّر تنفيذ العملية.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -97,89 +116,19 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
       true;
 
   Future<String?> _askText(String title, String label) async {
-    final controller = TextEditingController();
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: AppText(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(
-              labelText: AppLocalizations.of(context).translate(label)),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const AppText('إلغاء')),
-          FilledButton(
-            onPressed: () {
-              final v = controller.text.trim();
-              if (v.isNotEmpty) Navigator.pop(ctx, v);
-            },
-            child: const AppText('تأكيد'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    return result;
+    final text = await showTextPrompt(context,
+        title: title, label: label, required: true, maxLines: 3);
+    return text == null || text.isEmpty ? null : text;
   }
 
   Future<void> _markPaid(Map r) async {
-    final refController =
-        TextEditingController(text: (r['transfer_reference'] ?? '').toString());
-    XFile? receipt;
-    final ok = await showDialog<bool>(
+    final result = await showDialog<(String, XFile?)>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const AppText('تأكيد التحويل'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: refController,
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)
-                        .translate('رقم الحوالة / المرجع البنكي')),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final f = await ImagePicker()
-                      .pickImage(source: ImageSource.gallery, imageQuality: 80);
-                  if (f != null) setLocal(() => receipt = f);
-                },
-                icon: Icon(receipt == null
-                    ? Icons.receipt_long_outlined
-                    : Icons.check_circle_rounded),
-                label: AppText(receipt == null
-                    ? 'إرفاق صورة الإيصال (اختياري)'
-                    : 'تم إرفاق الإيصال'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const AppText('إلغاء')),
-            FilledButton(
-              onPressed: () {
-                if (refController.text.trim().isNotEmpty) {
-                  Navigator.pop(ctx, true);
-                }
-              },
-              child: const AppText('تم التحويل'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _MarkPaidDialog(
+          initialReference: (r['transfer_reference'] ?? '').toString()),
     );
-    final reference = refController.text.trim();
-    refController.dispose();
-    if (ok != true) return;
+    if (result == null) return;
+    final (reference, receipt) = result;
     await _act(
         () => _service.markWithdrawalPaid(r['id'] as int, reference,
             receipt: receipt),
@@ -205,10 +154,7 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
                       label: AppText(e.value),
                       selected: _status == e.key,
                       onSelected: (_) {
-                        setState(() {
-                          _status = e.key;
-                          _requests = null;
-                        });
+                        setState(() => _status = e.key);
                         _load();
                       },
                     ),
@@ -239,11 +185,16 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
           icon: Icons.payments_outlined);
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.all(12),
-      itemCount: _requests!.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) => _card(_requests![index] as Map),
+    return NotificationListener<ScrollNotification>(
+      onNotification: _paged.onScroll,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(12),
+        itemCount: _requests!.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (context, index) => index == _requests!.length
+            ? PagedListFooter(list: _paged)
+            : _card(_requests![index]),
+      ),
     );
   }
 
@@ -281,7 +232,7 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
                 ),
               ],
             ),
-            AppText('${amount.toStringAsFixed(0)} ل.س · طلب #$id',
+            AppText('${formatSyp(amount)} ل.س · طلب #$id',
                 style: const TextStyle(
                     color: AppColors.emerald,
                     fontSize: 17,
@@ -300,9 +251,18 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AppText(
-                            '${r['payout_type_label'] ?? ''} · ${r['payout_provider'] ?? ''}',
-                            style: const TextStyle(fontSize: 12)),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: AppText(
+                                  '${r['payout_type_label'] ?? ''} · ${r['payout_provider'] ?? ''}',
+                                  style: const TextStyle(fontSize: 12)),
+                            ),
+                            if (r['payment_method_id'] is int)
+                              _verifyButton(r['payment_method_id'] as int,
+                                  r['payment_method_verified'] == true),
+                          ],
+                        ),
                         _copyRow(account, ltr: true),
                         _copyRow(holder),
                       ],
@@ -314,6 +274,13 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
                 padding: const EdgeInsets.only(top: 6),
                 child:
                     SelectableText('رقم الحوالة: ${r['transfer_reference']}'),
+              ),
+            if (r['has_receipt'] == true)
+              TextButton.icon(
+                key: ValueKey('withdrawal-receipt-$id'),
+                onPressed: () => openWithdrawalReceipt(context, id),
+                icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                label: const AppText('عرض إيصال التحويل'),
               ),
             if (status == 'rejected' ||
                 status == 'failed' ||
@@ -341,10 +308,10 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
           Row(children: [
             Expanded(
               child: FilledButton(
-                onPressed: hasAccount
+                onPressed: hasAccount && !_busy
                     ? () async {
                         if (await _confirm('موافقة على السحب',
-                            'سيُخصم ${amount.toStringAsFixed(0)} ل.س من محفظة البائع، ثم تحوّل المبلغ وتسجّل رقم الحوالة.')) {
+                            'سيُخصم ${formatSyp(amount)} ل.س من محفظة البائع، ثم تحوّل المبلغ وتسجّل رقم الحوالة.')) {
                           await _act(() => _service.approveWithdrawal(id),
                               'تمت الموافقة. حوّل المبلغ ثم سجّل رقم الحوالة.');
                         }
@@ -359,7 +326,9 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
                 style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.danger,
                     side: const BorderSide(color: AppColors.danger)),
-                onPressed: () async {
+                onPressed: _busy
+                    ? null
+                    : () async {
                   final note = await _askText('رفض طلب السحب', 'سبب الرفض');
                   if (note != null) {
                     await _act(() => _service.rejectWithdrawal(id, note),
@@ -378,7 +347,7 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
             width: double.infinity,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: AppColors.emerald),
-              onPressed: () => _markPaid(r),
+              onPressed: _busy ? null : () => _markPaid(r),
               icon: const Icon(Icons.price_check_rounded),
               label: const AppText('تم التحويل'),
             ),
@@ -386,15 +355,19 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
           Row(children: [
             if (status == 'approved')
               TextButton.icon(
-                onPressed: () => _act(
-                    () => _service.sendWithdrawal(id), 'أُرسلت الحوالة للبنك.'),
+                onPressed: _busy
+                    ? null
+                    : () => _act(() => _service.sendWithdrawal(id),
+                        'أُرسلت الحوالة للبنك.'),
                 icon: const Icon(Icons.send_rounded, size: 18),
                 label: const AppText('إرسال عبر البنك'),
               ),
             const Spacer(),
             TextButton(
               style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-              onPressed: () async {
+              onPressed: _busy
+                  ? null
+                  : () async {
                 final reason = await _askText('فشل التحويل', 'سبب فشل التحويل');
                 if (reason != null) {
                   await _act(() => _service.markWithdrawalFailed(id, reason),
@@ -407,6 +380,43 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
         ];
       default:
         return const [];
+    }
+  }
+
+  /// توثيق حساب الاستلام أو إلغاء توثيقه (نفس زر صفحة السحوبات في الموقع).
+  Widget _verifyButton(int paymentMethodId, bool verified) => TextButton.icon(
+        key: ValueKey('payout-verify-$paymentMethodId'),
+        style: TextButton.styleFrom(
+          foregroundColor: verified ? AppColors.emerald : const Color(0xFFB25E00),
+          visualDensity: VisualDensity.compact,
+        ),
+        onPressed: _busy ? null : () => _toggleVerified(paymentMethodId),
+        icon: Icon(
+            verified ? Icons.verified_rounded : Icons.gpp_maybe_outlined,
+            size: 18),
+        label: AppText(verified ? 'موثّق' : 'غير موثّق',
+            style: const TextStyle(fontSize: 12)),
+      );
+
+  Future<void> _toggleVerified(int paymentMethodId) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final verified =
+          await _service.togglePayoutMethodVerified(paymentMethodId);
+      _paged.replaceItems([
+        for (final item in _paged.items)
+          item['payment_method_id'] == paymentMethodId
+              ? {...item, 'payment_method_verified': verified}
+              : item,
+      ]);
+      _toast(verified ? 'تم توثيق حساب الاستلام.' : 'أُلغي توثيق حساب الاستلام.');
+    } on ApiException catch (e) {
+      _toast(e.message);
+    } catch (_) {
+      _toast('تعذّر تنفيذ العملية.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -431,4 +441,80 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
           ),
         ],
       );
+}
+
+/// تأكيد التحويل: رقم الحوالة إلزامي وصورة الإيصال اختيارية.
+/// النافذة تملك حقلها فلا يُغلق قبل انتهاء حركة الإغلاق.
+class _MarkPaidDialog extends StatefulWidget {
+  const _MarkPaidDialog({required this.initialReference});
+
+  final String initialReference;
+
+  @override
+  State<_MarkPaidDialog> createState() => _MarkPaidDialogState();
+}
+
+class _MarkPaidDialogState extends State<_MarkPaidDialog> {
+  late final TextEditingController _reference =
+      TextEditingController(text: widget.initialReference);
+  XFile? _receipt;
+
+  @override
+  void dispose() {
+    _reference.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickReceipt() async {
+    final result = await ImagePickerHelper.pickSingle();
+    if (!mounted) return;
+    if (result.accepted.isNotEmpty) {
+      setState(() => _receipt = result.accepted.first);
+    } else if (result.errors.isNotEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: AppText(result.errors.first)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const AppText('تأكيد التحويل'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _reference,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(
+                labelText: context.tr('رقم الحوالة / المرجع البنكي')),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _pickReceipt,
+            icon: Icon(_receipt == null
+                ? Icons.receipt_long_outlined
+                : Icons.check_circle_rounded),
+            label: AppText(_receipt == null
+                ? 'إرفاق صورة الإيصال (اختياري)'
+                : 'تم إرفاق الإيصال'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const AppText('إلغاء')),
+        FilledButton(
+          onPressed: () {
+            final reference = _reference.text.trim();
+            if (reference.isNotEmpty) {
+              Navigator.pop(context, (reference, _receipt));
+            }
+          },
+          child: const AppText('تم التحويل'),
+        ),
+      ],
+    );
+  }
 }

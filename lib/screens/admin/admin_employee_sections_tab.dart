@@ -74,6 +74,42 @@ class _AdminEmployeeSectionsTabState extends State<AdminEmployeeSectionsTab> {
     }
   }
 
+  Future<void> _remove(int id, String name) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const AppText('إخراج من الفريق'),
+        content: AppText('سيُوقف حساب $name ويخرج من كل أجهزته. متابعة؟'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const AppText('تراجع')),
+          TextButton(
+              key: const ValueKey('confirm-remove-employee'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const AppText('إخراج من الفريق',
+                  style: TextStyle(color: AppColors.danger))),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _saving.add(id));
+    try {
+      final message = await _service.removeEmployee(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: AppText(message)));
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: AppText(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _saving.remove(id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_error != null) {
@@ -127,15 +163,26 @@ class _AdminEmployeeSectionsTabState extends State<AdminEmployeeSectionsTab> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: FilledButton(
-                        key: ValueKey('save-sections-${member.id}'),
-                        onPressed: _saving.contains(member.id)
-                            ? null
-                            : () => _save(member.id),
-                        child: const AppText('حفظ'),
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          key: ValueKey('remove-employee-${member.id}'),
+                          onPressed: _saving.contains(member.id)
+                              ? null
+                              : () => _remove(member.id, member.name),
+                          child: const AppText('إخراج من الفريق',
+                              style: TextStyle(color: AppColors.danger)),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          key: ValueKey('save-sections-${member.id}'),
+                          onPressed: _saving.contains(member.id)
+                              ? null
+                              : () => _save(member.id),
+                          child: const AppText('حفظ'),
+                        ),
+                      ],
                     ),
                   ],
                 ),

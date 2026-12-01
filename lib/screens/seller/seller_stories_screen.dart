@@ -9,6 +9,8 @@ import '../../services/seller_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
 import '../../utils/image_picker_helper.dart';
+import '../../utils/money.dart';
+import '../../widgets/text_prompt_dialog.dart';
 
 class SellerStoriesScreen extends StatefulWidget {
   const SellerStoriesScreen({super.key});
@@ -33,10 +35,13 @@ class _SellerStoriesScreenState extends State<SellerStoriesScreen> {
     setState(() => _error = null);
     try {
       final data = await _service.myStories();
+      if (!mounted) return;
       setState(() => _data = data);
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'تعذّر تحميل الستوري.');
     }
   }
@@ -63,7 +68,7 @@ class _SellerStoriesScreenState extends State<SellerStoriesScreen> {
         builder: (ctx) => AlertDialog(
           title: const AppText('رصيدك غير كافٍ'),
           content: AppText(
-            'رسم نشر ستوري واحدة ${fee.toStringAsFixed(0)} ل.س، ورصيد محفظتك حالياً ${balance.toStringAsFixed(0)} ل.س فقط.\n\nاربح من مبيعاتك أولاً أو تواصل مع الإدارة.',
+            'رسم نشر ستوري واحدة ${formatSyp(fee)} ل.س، ورصيد محفظتك حالياً ${formatSyp(balance)} ل.س فقط.\n\nاربح من مبيعاتك أولاً أو تواصل مع الإدارة.',
           ),
           actions: [
             TextButton(
@@ -76,11 +81,14 @@ class _SellerStoriesScreenState extends State<SellerStoriesScreen> {
     }
 
     XFile? pickedImage;
+    // يمنع الضغط المزدوج: كل نشر يخصم الرسم من المحفظة
+    var publishing = false;
     final captionController = TextEditingController();
     final linkController = TextEditingController();
 
-    await showDialog(
+    await showDialogDisposing<void>(
       context: context,
+      dispose: [captionController, linkController],
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const AppText('ستوري جديدة'),
@@ -96,7 +104,7 @@ class _SellerStoriesScreenState extends State<SellerStoriesScreen> {
                           Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(8)),
                   child: AppText(
-                    'رح يُخصم ${fee.toStringAsFixed(0)} ل.س من محفظتك (${balance.toStringAsFixed(0)} ل.س متوفر) '
+                    'رح يُخصم ${formatSyp(fee)} ل.س من محفظتك (${formatSyp(balance)} ل.س متوفر) '
                     'مقابل نشر الستوري بالصفحة الرئيسية لمدة 24 ساعة.',
                     style:
                         const TextStyle(fontSize: 12, color: AppColors.muted),
@@ -159,9 +167,12 @@ class _SellerStoriesScreenState extends State<SellerStoriesScreen> {
                 onPressed: () => Navigator.pop(ctx),
                 child: const AppText('إلغاء')),
             ElevatedButton(
-              onPressed: () async {
+              onPressed: publishing
+                  ? null
+                  : () async {
                 if (pickedImage == null) return;
 
+                setDialogState(() => publishing = true);
                 try {
                   await _service.createStory(
                       image: pickedImage!,
@@ -176,13 +187,17 @@ class _SellerStoriesScreenState extends State<SellerStoriesScreen> {
                     );
                   }
                 } on ApiException catch (e) {
+                  if (ctx.mounted) setDialogState(() => publishing = false);
                   if (mounted) {
                     ScaffoldMessenger.of(context)
                         .showSnackBar(SnackBar(content: AppText(e.message)));
                   }
+                } catch (_) {
+                  if (ctx.mounted) setDialogState(() => publishing = false);
+                  rethrow;
                 }
               },
-              child: AppText('ادفع ${fee.toStringAsFixed(0)} ل.س وانشر'),
+              child: AppText('ادفع ${formatSyp(fee)} ل.س وانشر'),
             ),
           ],
         ),
@@ -236,7 +251,7 @@ class _SellerStoriesScreenState extends State<SellerStoriesScreen> {
                       const AppText('رصيد محفظتك',
                           style:
                               TextStyle(color: AppColors.muted, fontSize: 12)),
-                      AppText('${balance.toStringAsFixed(0)} ل.س',
+                      AppText('${formatSyp(balance)} ل.س',
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 18)),
                     ],
@@ -249,7 +264,7 @@ class _SellerStoriesScreenState extends State<SellerStoriesScreen> {
                       const AppText('رسم النشر (24 ساعة)',
                           style:
                               TextStyle(color: AppColors.muted, fontSize: 12)),
-                      AppText('${fee.toStringAsFixed(0)} ل.س',
+                      AppText('${formatSyp(fee)} ل.س',
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 18)),
                     ],
