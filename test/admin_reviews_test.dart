@@ -16,7 +16,7 @@ class _FakeReviews extends AdminReviewService {
   String returnStatus = 'escalated';
 
   @override
-  Future<StoreDebtsPage> debts() async => const StoreDebtsPage([
+  Future<StoreDebtsPage> debts({int page = 1}) async => const StoreDebtsPage([
         StoreDebt(
             sellerProfileId: 7,
             storeName: 'متجر سام',

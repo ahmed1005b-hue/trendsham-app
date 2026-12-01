@@ -12,7 +12,7 @@ import 'package:pdf/pdf.dart';
 import 'seller_payment_methods_screen.dart';
 import 'seller_shipping_settings_screen.dart';
 import '../../utils/money.dart';
-import '../../utils/withdrawal_receipt.dart';
+import 'seller_withdrawals_screen.dart';
 
 class SellerWalletScreen extends StatefulWidget {
   final int? sellerId;
@@ -379,12 +379,26 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
         if (widget.sellerId == null &&
             (_data!['recent_withdrawals'] as List?)?.isNotEmpty == true) ...[
           const SizedBox(height: 20),
-          const AppText('طلبات السحب',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          Row(
+            children: [
+              const Expanded(
+                child: AppText('طلبات السحب',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+              // آخر 5 طلبات هنا؛ الكل (صفحات) في شاشة مستقلة
+              TextButton(
+                key: const ValueKey('withdrawals-all'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) =>
+                        SellerWithdrawalsScreen(service: _service))),
+                child: const AppText('عرض الكل'),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           for (final w in (_data!['recent_withdrawals'] as List)
               .cast<Map<String, dynamic>>())
-            _withdrawalTile(w),
+            WithdrawalTile(withdrawal: w),
         ],
         const SizedBox(height: 20),
         const AppText('كشف الحساب - سجل الحركات',
@@ -485,68 +499,6 @@ class _SellerWalletScreenState extends State<SellerWalletScreen> {
             ),
           ),
       ],
-    );
-  }
-
-  static const _wdColors = {
-    'pending': Color(0xFFB25E00),
-    'approved': Color(0xFF1A56DB),
-    'processing': Color(0xFF1A56DB),
-    'paid': Color(0xFF18794E),
-    'failed': AppColors.danger,
-    'rejected': AppColors.danger,
-  };
-
-  Widget _withdrawalTile(Map<String, dynamic> w) {
-    final status = (w['status'] ?? '').toString();
-    final color = _wdColors[status] ?? AppColors.muted;
-    final amount = double.tryParse((w['amount'] ?? 0).toString()) ?? 0;
-    final note = status == 'paid'
-        ? 'رقم الحوالة: ${w['transfer_reference'] ?? '—'}'
-        : status == 'rejected'
-            ? (w['admin_note'] ?? '').toString()
-            : status == 'failed'
-                ? (w['failure_reason'] ?? '').toString()
-                : '${w['payout_provider'] ?? ''} ${w['masked_account'] ?? ''}';
-    return Card(
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: context.softTint(color),
-          child: Icon(
-              status == 'paid'
-                  ? Icons.check_circle_rounded
-                  : (status == 'failed' || status == 'rejected')
-                      ? Icons.cancel_rounded
-                      : Icons.schedule_rounded,
-              color: color),
-        ),
-        title: AppText('${formatSyp(amount)} ل.س',
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: note.trim().isEmpty && w['has_receipt'] != true
-            ? null
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (note.trim().isNotEmpty)
-                    SelectableText(note, style: const TextStyle(fontSize: 12)),
-                  // إيصال التحويل الذي رفعه المدير (نفس رابط الموقع)
-                  if (w['has_receipt'] == true && w['id'] is num)
-                    TextButton.icon(
-                      key: ValueKey('withdrawal-receipt-${w['id']}'),
-                      style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          visualDensity: VisualDensity.compact),
-                      onPressed: () => openWithdrawalReceipt(
-                          context, (w['id'] as num).toInt()),
-                      icon: const Icon(Icons.receipt_long_outlined, size: 16),
-                      label: const AppText('عرض إيصال التحويل'),
-                    ),
-                ],
-              ),
-        trailing: AppText((w['status_label'] ?? status).toString(),
-            style: TextStyle(
-                fontSize: 11, color: color, fontWeight: FontWeight.bold)),
-      ),
     );
   }
 

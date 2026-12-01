@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/page_result.dart';
 import '../../services/admin_review_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
 import '../../utils/money.dart';
+import '../../utils/paged_list.dart';
 
 /// ديون المتاجر للمنصة (نفس صفحة الموقع): متاجر وصّلت بنفسها وحصّلت المال نقداً
 /// فبقيت عليها العمولة. يسجّل المدير ما يسدّده المتجر فيعود رصيده.
@@ -22,8 +24,12 @@ class AdminDebtsScreen extends StatefulWidget {
 class _AdminDebtsScreenState extends State<AdminDebtsScreen> {
   late final AdminReviewService _service =
       widget.service ?? AdminReviewService();
-  StoreDebtsPage? _page;
-  String? _error;
+  late final PagedList<StoreDebt> _paged = PagedList<StoreDebt>(
+    _fetch,
+    errorMessage: 'تعذّر تحميل ديون المتاجر.',
+  )..addListener(_onPageChanged);
+
+  String? get _error => _paged.error;
 
   @override
   void initState() {
@@ -31,17 +37,27 @@ class _AdminDebtsScreenState extends State<AdminDebtsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final page = await _service.debts();
-      if (mounted) setState(() => _page = page);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'تعذّر تحميل ديون المتاجر.');
-    }
+  @override
+  void dispose() {
+    _paged.dispose();
+    super.dispose();
   }
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<PageResult<StoreDebt>> _fetch(int page) async {
+    final result = await _service.debts(page: page);
+    return PageResult(
+      items: result.items,
+      currentPage: result.currentPage,
+      lastPage: result.lastPage,
+      extra: {'total': result.total, 'limit': result.limit},
+    );
+  }
+
+  Future<void> _load() => _paged.refresh();
 
   String _price(double v) => '${formatSyp(v)} ل.س';
 
@@ -57,18 +73,22 @@ class _AdminDebtsScreenState extends State<AdminDebtsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final page = _page;
+    final items = _paged.loaded ? _paged.items : null;
+    final total = (_paged.extra['total'] as num?)?.toDouble() ?? 0;
+    final limit = (_paged.extra['limit'] as num?)?.toDouble() ?? 0;
     return Scaffold(
       appBar: AppBar(title: const AppText('ديون المتاجر')),
       body: _error != null
           ? AppStateMessage(
               message: _error!, icon: Icons.error_outline, onRetry: _load)
-          : page == null
+          : items == null
               ? const LoadingIndicator()
               : RefreshIndicator(
                   onRefresh: _load,
                   color: AppColors.primary,
-                  child: ListView(
+                  child: NotificationListener<ScrollNotification>(
+                   onNotification: _paged.onScroll,
+                   child: ListView(
                     padding: const EdgeInsets.all(12),
                     children: [
                       Card(
@@ -80,7 +100,7 @@ class _AdminDebtsScreenState extends State<AdminDebtsScreen> {
                               const AppText('مجموع ديون المتاجر',
                                   style: TextStyle(
                                       fontSize: 12, color: AppColors.muted)),
-                              AppText(_price(page.total),
+                              AppText(_price(total),
                                   key: const ValueKey('debts-total'),
                                   style: const TextStyle(
                                       fontSize: 22,
@@ -93,14 +113,14 @@ class _AdminDebtsScreenState extends State<AdminDebtsScreen> {
                           ),
                         ),
                       ),
-                      if (page.items.isEmpty)
+                      if (items.isEmpty)
                         const Padding(
                           padding: EdgeInsets.only(top: 40),
                           child: AppStateMessage(
                               message: 'لا توجد ديون على المتاجر.',
                               icon: Icons.check_circle_outline),
                         ),
-                      for (final d in page.items)
+                      for (final d in items)
                         Card(
                           key: ValueKey('debt-${d.sellerProfileId}'),
                           child: ListTile(
@@ -120,8 +140,7 @@ class _AdminDebtsScreenState extends State<AdminDebtsScreen> {
                                 AppText(_price(d.debt),
                                     style: TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        color: page.limit > 0 &&
-                                                d.debt >= page.limit
+                                        color: limit > 0 && d.debt >= limit
                                             ? AppColors.danger
                                             : null)),
                                 const AppText('اضغط للتسديد',
@@ -132,7 +151,9 @@ class _AdminDebtsScreenState extends State<AdminDebtsScreen> {
                             onTap: () => _pay(d),
                           ),
                         ),
+                      PagedListFooter(list: _paged),
                     ],
+                   ),
                   ),
                 ),
     );

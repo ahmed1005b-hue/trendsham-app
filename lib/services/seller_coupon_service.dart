@@ -1,3 +1,4 @@
+import '../models/page_result.dart';
 import '../models/seller_coupon.dart';
 import 'api_client.dart';
 
@@ -10,8 +11,13 @@ class SellerCouponService {
   Map<String, dynamic> _map(dynamic raw) =>
       raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
 
-  Future<SellerCouponsPage> list() async =>
-      SellerCouponsPage.fromJson(_map(await _api.get('/seller/coupons')));
+  /// صفحة من الكوبونات (20 في الصفحة)؛ ما يحتاجه نموذج الإنشاء في extra
+  /// (يُقرأ بـ SellerCouponsPage.fromJson).
+  Future<PageResult<SellerCoupon>> list({int page = 1}) async =>
+      PageResult.fromJson(
+          await _api.get('/seller/coupons', query: {'page': page}),
+          SellerCoupon.fromJson,
+          page: page);
 
   /// يعيد رسالة الخادم (مثلاً: بانتظار موافقة الإدارة).
   Future<String> create(Map<String, dynamic> body) async =>

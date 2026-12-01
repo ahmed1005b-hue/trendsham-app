@@ -5,6 +5,7 @@ import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/admin_tools_service.dart';
 import '../../services/api_exception.dart';
+import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
 
 /// المساعد الذكي للمدير (نفس صفحات الموقع): محادثات حوّلها العملاء لموظف،
@@ -63,8 +64,12 @@ class _ChatsTab extends StatefulWidget {
 
 class _ChatsTabState extends State<_ChatsTab> {
   bool _closed = false;
-  List<ChatSummary>? _items;
-  String? _error;
+  late final PagedList<ChatSummary> _paged = PagedList<ChatSummary>(
+    (page) => widget.service.chats(closed: _closed, page: page),
+    errorMessage: 'تعذّر تحميل المحادثات.',
+  )..addListener(_onPageChanged);
+
+  String? get _error => _paged.error;
 
   @override
   void initState() {
@@ -72,17 +77,17 @@ class _ChatsTabState extends State<_ChatsTab> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final items = await widget.service.chats(closed: _closed);
-      if (mounted) setState(() => _items = items);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'تعذّر تحميل المحادثات.');
-    }
+  @override
+  void dispose() {
+    _paged.dispose();
+    super.dispose();
   }
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _load() => _paged.refresh();
 
   Future<void> _open(ChatSummary c) async {
     await Navigator.of(context).push(MaterialPageRoute(
@@ -93,7 +98,7 @@ class _ChatsTabState extends State<_ChatsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _items;
+    final items = _paged.loaded ? _paged.items : null;
     return Column(children: [
       Padding(
         padding: const EdgeInsets.all(12),
@@ -123,7 +128,9 @@ class _ChatsTabState extends State<_ChatsTab> {
                     : RefreshIndicator(
                         onRefresh: _load,
                         color: AppColors.primary,
-                        child: ListView(
+                        child: NotificationListener<ScrollNotification>(
+                         onNotification: _paged.onScroll,
+                         child: ListView(
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
                           children: [
                             for (final c in items)
@@ -146,7 +153,9 @@ class _ChatsTabState extends State<_ChatsTab> {
                                           style: const TextStyle(fontSize: 11)),
                                 ),
                               ),
+                            PagedListFooter(list: _paged),
                           ],
+                         ),
                         ),
                       ),
       ),

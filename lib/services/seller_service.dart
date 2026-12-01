@@ -400,15 +400,11 @@ class SellerService {
     });
   }
 
-  /// كل طلبات السحب مع حالتها ورقم الحوالة.
-  Future<List<Map<String, dynamic>>> withdrawals() async {
-    final data = await _api.get('/seller/wallet/withdrawals');
-    final list =
-        data is Map && data['data'] is List ? data['data'] as List : [];
-    return list
-        .whereType<Map>()
-        .map((w) => Map<String, dynamic>.from(w))
-        .toList();
+  /// كل طلبات السحب مع حالتها ورقم الحوالة (20 في الصفحة).
+  Future<PageResult<Map<String, dynamic>>> withdrawals({int page = 1}) async {
+    final data =
+        await _api.get('/seller/wallet/withdrawals', query: {'page': page});
+    return PageResult.fromJson(data, (w) => w, page: page);
   }
 
   /// طلبات المتجر: صف لكل طرد بحالته هو، مع البحث والأقسام (نفس الموقع).

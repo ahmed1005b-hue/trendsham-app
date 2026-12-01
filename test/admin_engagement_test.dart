@@ -25,7 +25,8 @@ class _Fake extends AdminEngagementService {
   }
 
   @override
-  Future<GiftCardsPage> giftCards({String? status, String? q}) async {
+  Future<GiftCardsPage> giftCards(
+      {String? status, String? q, int page = 1}) async {
     calls.add('gift:${status ?? ''}');
     return const GiftCardsPage(
       {'sold_count': 2, 'sold_amount': 70000, 'owed': 50000},

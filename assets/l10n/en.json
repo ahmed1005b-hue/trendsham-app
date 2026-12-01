@@ -1574,6 +1574,8 @@
   "تعذّر إرسال طلب الإرجاع.": "Could not submit the return request.",
   "تعذّر تحميل طلب الإرجاع.": "Could not load the return request.",
   "تعذّر تحميل طلبات الإرجاع.": "Could not load return requests.",
+  "تعذّر تحميل طلبات السحب.": "Could not load withdrawal requests.",
+  "لا توجد طلبات سحب بعد.": "No withdrawal requests yet.",
   "تفاصيل الإرجاع": "Return details",
   "تم إرسال اعتراضك للإدارة.": "Your dispute was sent to the admin.",
   "تم إرسال طلب الإرجاع.": "Return request submitted.",

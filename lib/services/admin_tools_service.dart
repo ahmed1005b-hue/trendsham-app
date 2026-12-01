@@ -1,3 +1,4 @@
+import '../models/page_result.dart';
 import 'api_client.dart';
 
 /// نوع في المحذوفات: (المفتاح، الاسم، العدد)
@@ -207,10 +208,12 @@ class AdminToolsService {
   }
 
   // ===== المساعد: المحادثات =====
-  Future<List<ChatSummary>> chats({bool closed = false}) async {
-    final d = _map(await _api.get('$chatsBase/assistant-chats',
-        query: {if (closed) 'status': 'closed'}));
-    return _list(d['data']).map(ChatSummary.fromJson).toList();
+  /// المحادثات المحوّلة لموظف (20 في الصفحة).
+  Future<PageResult<ChatSummary>> chats(
+      {bool closed = false, int page = 1}) async {
+    final d = await _api.get('$chatsBase/assistant-chats',
+        query: {if (closed) 'status': 'closed', 'page': page});
+    return PageResult.fromJson(d, ChatSummary.fromJson, page: page);
   }
 
   Future<ChatThread> chat(int id) async => ChatThread.fromJson(

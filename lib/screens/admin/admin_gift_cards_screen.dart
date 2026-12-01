@@ -3,10 +3,11 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../../config/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/page_result.dart';
 import '../../services/admin_engagement_service.dart';
-import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
 import '../../utils/money.dart';
+import '../../utils/paged_list.dart';
 
 /// بطاقات الهدايا للمدير (نفس صفحة الموقع): ما بيع، وما صُرف، وما بقي مستحقاً للعملاء.
 /// الأكواد نفسها لا تظهر للمدير.
@@ -25,8 +26,15 @@ class _AdminGiftCardsScreenState extends State<AdminGiftCardsScreen> {
       widget.service ?? AdminEngagementService();
   final _search = TextEditingController();
   String? _status;
-  GiftCardsPage? _page;
-  String? _error;
+
+  /// البحث المطبّق (لا يتغير مع الكتابة قبل الإرسال، فتبقى الصفحات التالية متسقة).
+  String _query = '';
+  late final PagedList<GiftCardRow> _paged = PagedList<GiftCardRow>(
+    _fetch,
+    errorMessage: 'تعذّر تحميل بطاقات الهدايا.',
+  )..addListener(_onPageChanged);
+
+  String? get _error => _paged.error;
 
   @override
   void initState() {
@@ -37,41 +45,55 @@ class _AdminGiftCardsScreenState extends State<AdminGiftCardsScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _paged.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final page =
-          await _service.giftCards(status: _status, q: _search.text.trim());
-      if (mounted) setState(() => _page = page);
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'تعذّر تحميل بطاقات الهدايا.');
-    }
+  void _onPageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<PageResult<GiftCardRow>> _fetch(int page) async {
+    final result =
+        await _service.giftCards(status: _status, q: _query, page: page);
+    return PageResult(
+      items: result.items,
+      currentPage: result.currentPage,
+      lastPage: result.lastPage,
+      extra: {'totals': result.totals, 'statuses': result.statuses},
+    );
+  }
+
+  Future<void> _load() {
+    _query = _search.text.trim();
+    return _paged.refresh();
   }
 
   String _price(num? v) => '${formatSyp(v ?? 0)} ل.س';
 
   @override
   Widget build(BuildContext context) {
-    final page = _page;
+    final items = _paged.loaded ? _paged.items : null;
+    final totals =
+        _paged.extra['totals'] as Map<String, num>? ?? const <String, num>{};
+    final statuses = _paged.extra['statuses'] as List<(String, String)>? ??
+        const <(String, String)>[];
     return Scaffold(
       appBar: AppBar(title: const AppText('بطاقات الهدايا')),
       body: _error != null
           ? AppStateMessage(
               message: _error!, icon: Icons.error_outline, onRetry: _load)
-          : page == null
+          : items == null
               ? const LoadingIndicator()
               : RefreshIndicator(
                   onRefresh: _load,
                   color: AppColors.primary,
-                  child: ListView(
+                  child: NotificationListener<ScrollNotification>(
+                   onNotification: _paged.onScroll,
+                   child: ListView(
                     padding: const EdgeInsets.all(12),
                     children: [
-                      _totals(page.totals),
+                      _totals(totals),
                       const SizedBox(height: 8),
                       const AppText(
                           'الأكواد نفسها لا تظهر للمدير: يراها المشتري فقط.',
@@ -99,7 +121,7 @@ class _AdminGiftCardsScreenState extends State<AdminGiftCardsScreen> {
                             items: [
                               const DropdownMenuItem(
                                   value: null, child: AppText('كل الحالات')),
-                              for (final (value, label) in page.statuses)
+                              for (final (value, label) in statuses)
                                 DropdownMenuItem(
                                     value: value, child: AppText(label)),
                             ],
@@ -111,14 +133,14 @@ class _AdminGiftCardsScreenState extends State<AdminGiftCardsScreen> {
                         ),
                       ]),
                       const SizedBox(height: 8),
-                      if (page.items.isEmpty)
+                      if (items.isEmpty)
                         const Padding(
                           padding: EdgeInsets.only(top: 32),
                           child: AppStateMessage(
                               message: 'لا توجد بطاقات بعد.',
                               icon: Icons.card_giftcard_outlined),
                         ),
-                      for (final c in page.items)
+                      for (final c in items)
                         Card(
                           key: ValueKey('gift-card-${c.id}'),
                           child: ListTile(
@@ -160,7 +182,9 @@ class _AdminGiftCardsScreenState extends State<AdminGiftCardsScreen> {
                             ),
                           ),
                         ),
+                      PagedListFooter(list: _paged),
                     ],
+                   ),
                   ),
                 ),
     );

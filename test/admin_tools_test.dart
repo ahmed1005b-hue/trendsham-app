@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trendsham/l10n/app_localizations.dart';
+import 'package:trendsham/models/page_result.dart';
 import 'package:trendsham/screens/admin/admin_assistant_screen.dart';
 import 'package:trendsham/screens/admin/admin_main_screen.dart';
 import 'package:trendsham/screens/admin/admin_trash_screen.dart';
@@ -33,9 +34,11 @@ class _Fake extends AdminToolsService {
   }
 
   @override
-  Future<List<ChatSummary>> chats({bool closed = false}) async => const [
+  Future<PageResult<ChatSummary>> chats(
+          {bool closed = false, int page = 1}) async =>
+      const PageResult(items: [
         ChatSummary(id: 4, customer: 'زائر', lastMessage: 'طلبي وصل مكسور')
-      ];
+      ]);
 
   ChatThread _thread(List<ChatLine> extra) => ChatThread(
         id: 4,

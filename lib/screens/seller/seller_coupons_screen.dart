@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/seller_coupon.dart';
 import '../../services/api_exception.dart';
 import '../../services/seller_coupon_service.dart';
+import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
 import 'seller_coupon_form_screen.dart';
 
@@ -21,9 +22,15 @@ class SellerCouponsScreen extends StatefulWidget {
 class _SellerCouponsScreenState extends State<SellerCouponsScreen> {
   late final SellerCouponService _service =
       widget.service ?? SellerCouponService();
-  SellerCouponsPage? _page;
-  String? _error;
-  bool _loading = true;
+  late final PagedList<SellerCoupon> _paged = PagedList<SellerCoupon>(
+    (page) => _service.list(page: page),
+    errorMessage: 'تعذّر تحميل الكوبونات.',
+  )..addListener(_onPageChanged);
+
+  /// إعدادات النموذج (المنتجات، الحدود، سبب المنع) من رد الصفحة الأولى.
+  SellerCouponsPage? get _page => _paged.loaded
+      ? SellerCouponsPage.fromJson(_paged.extra)
+      : null;
 
   @override
   void initState() {
@@ -31,32 +38,17 @@ class _SellerCouponsScreenState extends State<SellerCouponsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final page = await _service.list();
-      if (!mounted) return;
-      setState(() {
-        _page = page;
-        _loading = false;
-      });
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.message;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _error = context.tr('تعذّر تحميل الكوبونات.');
-        _loading = false;
-      });
-    }
+  @override
+  void dispose() {
+    _paged.dispose();
+    super.dispose();
   }
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _load() => _paged.refresh();
 
   void _toast(String message) {
     if (!mounted || message.isEmpty) return;
@@ -89,7 +81,9 @@ class _SellerCouponsScreenState extends State<SellerCouponsScreen> {
       _toast(updated.status == 'paused'
           ? context.tr('أوقفت الكوبون مؤقتاً.')
           : context.tr('الكوبون يعمل من جديد.'));
-      _load();
+      _paged.replaceItems([
+        for (final c in _paged.items) c.id == updated.id ? updated : c,
+      ]);
     } on ApiException catch (e) {
       _toast(e.message);
     }
@@ -118,7 +112,8 @@ class _SellerCouponsScreenState extends State<SellerCouponsScreen> {
       await _service.delete(coupon.id);
       if (!mounted) return;
       _toast(context.tr('حُذف الكوبون.'));
-      _load();
+      _paged.replaceItems(
+          _paged.items.where((c) => c.id != coupon.id).toList());
     } on ApiException catch (e) {
       _toast(e.message);
     }
@@ -128,6 +123,7 @@ class _SellerCouponsScreenState extends State<SellerCouponsScreen> {
   Widget build(BuildContext context) {
     final page = _page;
     final blocked = page?.blockReason;
+    final coupons = _paged.items;
     return Scaffold(
       appBar: AppBar(title: const AppText('كوبوناتي')),
       floatingActionButton: page == null || blocked != null
@@ -138,32 +134,36 @@ class _SellerCouponsScreenState extends State<SellerCouponsScreen> {
               icon: const Icon(Icons.add),
               label: const AppText('كوبون جديد'),
             ),
-      body: _loading && page == null
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null && page == null
-              ? AppStateMessage(
-                  icon: Icons.error_outline,
-                  message: _error!,
-                  onRetry: _load,
-                )
+      body: page == null && _paged.error != null
+          ? AppStateMessage(
+              icon: Icons.error_outline,
+              message: _paged.error!,
+              onRetry: _load,
+            )
+          : page == null
+              ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
                   onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                    children: [
-                      _intro(context, page!),
-                      if (blocked != null) _blockedBanner(blocked),
-                      if (page.coupons.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 48),
-                          child: AppStateMessage(
-                            icon: Icons.confirmation_number_outlined,
-                            message:
-                                'لا توجد كوبونات بعد. أنشئ كوبوناً ليجمعه العملاء من صفحة متجرك.',
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _paged.onScroll,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                      children: [
+                        _intro(context, page),
+                        if (blocked != null) _blockedBanner(blocked),
+                        if (coupons.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 48),
+                            child: AppStateMessage(
+                              icon: Icons.confirmation_number_outlined,
+                              message:
+                                  'لا توجد كوبونات بعد. أنشئ كوبوناً ليجمعه العملاء من صفحة متجرك.',
+                            ),
                           ),
-                        ),
-                      for (final coupon in page.coupons) _card(context, coupon),
-                    ],
+                        for (final coupon in coupons) _card(context, coupon),
+                        PagedListFooter(list: _paged),
+                      ],
+                    ),
                   ),
                 ),
     );

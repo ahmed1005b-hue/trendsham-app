@@ -84,12 +84,17 @@ class GiftCardRow {
 }
 
 class GiftCardsPage {
-  const GiftCardsPage(this.totals, this.statuses, this.items);
+  const GiftCardsPage(this.totals, this.statuses, this.items,
+      {this.currentPage = 1, this.lastPage = 1});
 
   /// sold_count, sold_amount, spent, unredeemed, expired_unused, balances, owed
   final Map<String, num> totals;
   final List<(String, String)> statuses;
   final List<GiftCardRow> items;
+
+  /// السيرفر يقسّم البطاقات 25 في الصفحة؛ الإجماليات للكل.
+  final int currentPage;
+  final int lastPage;
 }
 
 class LoyaltyCustomer {
@@ -189,17 +194,22 @@ class AdminEngagementService {
   }
 
   // ===== بطاقات الهدايا =====
-  Future<GiftCardsPage> giftCards({String? status, String? q}) async {
+  Future<GiftCardsPage> giftCards(
+      {String? status, String? q, int page = 1}) async {
     final d = _map(await _api.get('/admin/gift-cards', query: {
       if (status != null) 'status': status,
       if ((q ?? '').isNotEmpty) 'q': q,
+      'page': page,
     }));
+    final meta = d['meta'] is Map ? d['meta'] as Map : const {};
     return GiftCardsPage(
       _nums(d['totals']),
       _list(d['statuses'])
           .map((m) => ('${m['value']}', '${m['label']}'))
           .toList(),
       _list(d['data']).map(GiftCardRow.fromJson).toList(),
+      currentPage: (meta['current_page'] as num?)?.toInt() ?? page,
+      lastPage: (meta['last_page'] as num?)?.toInt() ?? page,
     );
   }
 

@@ -1574,6 +1574,8 @@
   "تعذّر إرسال طلب الإرجاع.": "İade talebi gönderilemedi.",
   "تعذّر تحميل طلب الإرجاع.": "İade talebi yüklenemedi.",
   "تعذّر تحميل طلبات الإرجاع.": "İade talepleri yüklenemedi.",
+  "تعذّر تحميل طلبات السحب.": "Para çekme talepleri yüklenemedi.",
+  "لا توجد طلبات سحب بعد.": "Henüz para çekme talebi yok.",
   "تفاصيل الإرجاع": "İade ayrıntıları",
   "تم إرسال اعتراضك للإدارة.": "İtirazınız yönetime iletildi.",
   "تم إرسال طلب الإرجاع.": "İade talebi gönderildi.",

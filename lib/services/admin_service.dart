@@ -33,32 +33,12 @@ class AdminService {
     return Map<String, dynamic>.from(data as Map);
   }
 
-  Future<List<SellerProfileModel>> sellers({String status = 'pending'}) async {
-    final data = await _api.get('/admin/sellers', query: {'status': status});
-    return (data['data'] as List)
-        .map((s) => SellerProfileModel.fromJson(s))
-        .toList();
-  }
-
-  Future<List<SellerProfileModel>> approvedSellers() async {
-    const pageSize = 20;
-    final sellers = <SellerProfileModel>[];
-    var page = 1;
-    var lastPage = 1;
-
-    do {
-      final data = await _api.get('/admin/sellers', query: {
-        'status': 'approved',
-        'page': page,
-      });
-      sellers.addAll((data['data'] as List)
-          .map((seller) => SellerProfileModel.fromJson(seller)));
-      lastPage = (data['meta']?['last_page'] as num?)?.toInt() ??
-          ((data['data'] as List).length < pageSize ? page : page + 1);
-      page++;
-    } while (page <= lastPage);
-
-    return sellers;
+  /// البائعون حسب التصنيف (20 في الصفحة).
+  Future<PageResult<SellerProfileModel>> sellers(
+      {String status = 'pending', int page = 1}) async {
+    final data = await _api
+        .get('/admin/sellers', query: {'status': status, 'page': page});
+    return PageResult.fromJson(data, SellerProfileModel.fromJson, page: page);
   }
 
   Future<List<Map<String, dynamic>>> pendingEmployees() async {

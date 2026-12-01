@@ -6,6 +6,7 @@ import '../../config/theme.dart';
 import '../../models/seller_profile.dart';
 import '../../services/admin_service.dart';
 import '../../services/api_exception.dart';
+import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
 import '../seller/seller_wallet_screen.dart';
 import '../../widgets/text_prompt_dialog.dart';
@@ -19,10 +20,17 @@ class AdminSellersScreen extends StatefulWidget {
 
 class _AdminSellersScreenState extends State<AdminSellersScreen> {
   final AdminService _service = AdminService();
-  List<SellerProfileModel>? _sellers;
-  String? _error;
   String _status = 'pending';
   final Map<String, Future<Uint8List>> _identityDocumentFutures = {};
+  late final PagedList<SellerProfileModel> _paged =
+      PagedList<SellerProfileModel>(
+    (page) => _service.sellers(status: _status, page: page),
+    errorMessage: 'تعذر تحميل البائعين.',
+  )..addListener(_onPageChanged);
+
+  List<SellerProfileModel>? get _sellers =>
+      _paged.loaded ? _paged.items : null;
+  String? get _error => _paged.error;
 
   @override
   void initState() {
@@ -30,24 +38,19 @@ class _AdminSellersScreenState extends State<AdminSellersScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final sellers = _status == 'approved'
-          ? await _service.approvedSellers()
-          : await _service.sellers(status: _status);
-      if (!mounted) return;
-      setState(() {
-        _sellers = sellers;
-        _identityDocumentFutures.clear();
-      });
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _error = e.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _error = 'تعذر تحميل البائعين.');
-    }
+  @override
+  void dispose() {
+    _paged.dispose();
+    super.dispose();
+  }
+
+  void _onPageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _load() {
+    _identityDocumentFutures.clear();
+    return _paged.refresh();
   }
 
   Widget _identityImage(SellerProfileModel seller, String side, String label) {
@@ -501,12 +504,18 @@ class _AdminSellersScreenState extends State<AdminSellersScreen> {
           icon: Icons.storefront_outlined);
     }
 
-    return ListView.separated(
+    final sellers = _sellers!;
+    return NotificationListener<ScrollNotification>(
+      onNotification: _paged.onScroll,
+      child: ListView.separated(
       padding: const EdgeInsets.all(12),
-      itemCount: _sellers!.length,
+      itemCount: sellers.length + 1,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
-        final seller = _sellers![index];
+        if (index == sellers.length) {
+          return PagedListFooter(list: _paged);
+        }
+        final seller = sellers[index];
         return Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -668,6 +677,7 @@ class _AdminSellersScreenState extends State<AdminSellersScreen> {
           ),
         );
       },
+      ),
     );
   }
 }

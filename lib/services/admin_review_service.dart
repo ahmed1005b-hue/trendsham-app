@@ -30,11 +30,16 @@ class StoreDebt {
 }
 
 class StoreDebtsPage {
-  const StoreDebtsPage(this.items, this.total, this.limit);
+  const StoreDebtsPage(this.items, this.total, this.limit,
+      {this.currentPage = 1, this.lastPage = 1});
 
   final List<StoreDebt> items;
   final double total;
   final double limit;
+
+  /// السيرفر يقسّم الديون 30 في الصفحة؛ المجموع للكل.
+  final int currentPage;
+  final int lastPage;
 }
 
 /// طلب إرجاع كما يراه المدير: الطلب نفسه + ما يستطيع فعله الآن + نموذج الاسترداد.
@@ -174,8 +179,10 @@ class AdminReviewService {
       Map<String, dynamic>.from(data as Map);
 
   // ===== ديون المتاجر =====
-  Future<StoreDebtsPage> debts() async {
-    final data = _map(await _api.get('/admin/accounting/debts'));
+  Future<StoreDebtsPage> debts({int page = 1}) async {
+    final data = _map(
+        await _api.get('/admin/accounting/debts', query: {'page': page}));
+    final meta = data['meta'] is Map ? data['meta'] as Map : const {};
     return StoreDebtsPage(
       (data['data'] as List? ?? const [])
           .whereType<Map>()
@@ -183,6 +190,8 @@ class AdminReviewService {
           .toList(),
       (data['total'] as num?)?.toDouble() ?? 0,
       (data['limit'] as num?)?.toDouble() ?? 0,
+      currentPage: (meta['current_page'] as num?)?.toInt() ?? page,
+      lastPage: (meta['last_page'] as num?)?.toInt() ?? page,
     );
   }
 
