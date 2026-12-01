@@ -31,7 +31,11 @@ import '../messages/buyer_seller_messages_screen.dart';
 import '../../utils/money.dart';
 
 class SellerDashboardTab extends StatefulWidget {
-  const SellerDashboardTab({super.key});
+  const SellerDashboardTab({super.key, this.supportMode = false});
+
+  /// فريق الدعم داخل لوحة المتجر بإذن البائع: تُخفى المحفظة والدعم والرسائل
+  /// والتحقق من الهوية (ممنوعة عليه كما في الموقع).
+  final bool supportMode;
 
   @override
   State<SellerDashboardTab> createState() => _SellerDashboardTabState();
@@ -93,12 +97,13 @@ class _SellerDashboardTabState extends State<SellerDashboardTab> {
             overflow: TextOverflow.ellipsis),
         actions: [
           const ThemeToggleButton(),
-          IconButton(
-            tooltip: context.tr('الرسائل'),
-            icon: const Icon(Icons.chat_bubble_outline),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => const BuyerSellerMessagesScreen())),
-          ),
+          if (!widget.supportMode)
+            IconButton(
+              tooltip: context.tr('الرسائل'),
+              icon: const Icon(Icons.chat_bubble_outline),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const BuyerSellerMessagesScreen())),
+            ),
           IconButton(
             tooltip: context.tr('تحديث'),
             icon: const Icon(Icons.refresh),
@@ -384,15 +389,16 @@ class _SellerDashboardTabState extends State<SellerDashboardTab> {
                     builder: (_) => const SellerShippingSettingsScreen()),
               ),
             ),
-            _quickTile(
-              context,
-              icon: Icons.account_balance_wallet_outlined,
-              title: 'المحفظة والسحب',
-              subtitle: 'سحب الأرباح ورصيدك',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SellerWalletScreen()),
+            if (!widget.supportMode)
+              _quickTile(
+                context,
+                icon: Icons.account_balance_wallet_outlined,
+                title: 'المحفظة والسحب',
+                subtitle: 'سحب الأرباح ورصيدك',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SellerWalletScreen()),
+                ),
               ),
-            ),
             _quickTile(
               context,
               icon: Icons.auto_stories_outlined,
@@ -421,15 +427,17 @@ class _SellerDashboardTabState extends State<SellerDashboardTab> {
                     builder: (_) => const SellerDailyDealsScreen()),
               ),
             ),
-            _quickTile(
-              context,
-              icon: Icons.headset_outlined,
-              title: 'الدعم الفني',
-              subtitle: 'تواصل مع الإدارة',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SellerSupportScreen()),
+            if (!widget.supportMode)
+              _quickTile(
+                context,
+                icon: Icons.headset_outlined,
+                title: 'الدعم الفني',
+                subtitle: 'تواصل مع الإدارة',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => const SellerSupportScreen()),
+                ),
               ),
-            ),
             _quickTile(
               context,
               icon: Icons.question_answer_outlined,
@@ -612,7 +620,7 @@ class _SellerDashboardTabState extends State<SellerDashboardTab> {
                 style: const TextStyle(color: AppColors.danger, fontSize: 12),
               ),
             ],
-            if (store.status != 'approved') ...[
+            if (store.status != 'approved' && !widget.supportMode) ...[
               const SizedBox(height: 8),
               AppText(
                 store.hasIdentityDocument

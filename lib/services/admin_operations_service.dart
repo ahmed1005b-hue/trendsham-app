@@ -14,6 +14,39 @@ Map<String, dynamic> _item(dynamic data) => data is Map && data['data'] is Map
     ? Map<String, dynamic>.from(data['data'] as Map)
     : <String, dynamic>{};
 
+/// دخول فريق الدعم إلى لوحة متجر بإذن البائع: التوكن ومدته واسم المتجر.
+class StoreSupportSession {
+  const StoreSupportSession({
+    required this.token,
+    required this.expiresAt,
+    required this.storeId,
+    required this.storeName,
+  });
+
+  final String token;
+  final DateTime expiresAt;
+  final int storeId;
+  final String storeName;
+
+  factory StoreSupportSession.fromJson(Map<String, dynamic> json) {
+    final store = json['store'] is Map ? json['store'] as Map : const {};
+    return StoreSupportSession(
+      token: json['token']?.toString() ?? '',
+      expiresAt:
+          DateTime.tryParse(json['expires_at']?.toString() ?? '')?.toLocal() ??
+              DateTime.now(),
+      storeId: (store['id'] as num?)?.toInt() ?? 0,
+      storeName: store['store_name']?.toString() ?? '',
+    );
+  }
+
+  /// الوقت المتبقي (صفر بعد انتهاء المدة).
+  Duration remaining([DateTime? now]) {
+    final left = expiresAt.difference(now ?? DateTime.now());
+    return left.isNegative ? Duration.zero : left;
+  }
+}
+
 /// عمليات المدير المقابلة لصفحات الويب: الشحن، الدفع اليدوي، عروض اليوم،
 /// مساحات العرض، دعم البائعين، التقارير والمحاسبة.
 class AdminOperationsService {
@@ -168,6 +201,15 @@ class AdminOperationsService {
 
   Future<void> setSupportOpen(int id, bool open) =>
       _api.post('$supportBase/support/$id/${open ? 'reopen' : 'close'}');
+
+  /// يفتح لوحة متجر سمح بائعه لفريق الدعم بذلك: توكن محدود المدة على حساب البائع.
+  Future<StoreSupportSession> enterStore(int storeId) async {
+    final data = await _api.post('$supportBase/stores/$storeId/support-access');
+    return StoreSupportSession.fromJson(_item(data));
+  }
+
+  /// الخروج من لوحة المتجر (يُرسل بتوكن «وضع الدعم» نفسه ليُغلقه السيرفر).
+  Future<void> leaveStore() => _api.post('/support-access/leave');
 
   // ===== التقارير =====
   Future<Map<String, dynamic>> report(DateTime from, DateTime to) async {

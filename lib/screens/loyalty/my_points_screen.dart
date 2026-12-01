@@ -122,6 +122,7 @@ class _MyPointsScreenState extends State<MyPointsScreen> {
     );
     if (points == null) return;
 
+    if (!mounted) return;
     setState(() => _converting = true);
     try {
       final r = await _service.convert(points);

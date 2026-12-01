@@ -35,13 +35,13 @@ class _SellerReviewsSectionState extends State<SellerReviewsSection> {
     });
     try {
       final page = await _service.storeReviews(widget.storeId);
-      setState(() => _page = page);
+      if (mounted) setState(() => _page = page);
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      setState(() => _error = 'تعذّر تحميل التقييمات.');
+      if (mounted) setState(() => _error = 'تعذّر تحميل التقييمات.');
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

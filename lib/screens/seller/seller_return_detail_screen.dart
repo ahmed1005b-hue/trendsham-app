@@ -183,6 +183,7 @@ class _SellerReturnDetailScreenState extends State<SellerReturnDetailScreen> {
     );
     if (confirmed != true) return;
 
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final updated = await _service.confirmReceived(widget.returnId);

@@ -199,6 +199,7 @@ class _CreateCampaignScreenState extends State<_CreateCampaignScreen> {
       );
       if (ok != true) return;
     }
+    if (!mounted) return;
     setState(() {
       _saving = true;
       _error = null;
@@ -234,8 +235,8 @@ class _CreateCampaignScreenState extends State<_CreateCampaignScreen> {
         controller: c,
         keyboardType: TextInputType.number,
         decoration: InputDecoration(
-            labelText: label,
-            hintText: hint,
+            labelText: context.tr(label),
+            hintText: hint == null ? null : context.tr(hint),
             border: const OutlineInputBorder()),
         validator: required
             ? (v) =>

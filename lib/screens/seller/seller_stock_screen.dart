@@ -118,7 +118,7 @@ class _SellerStockScreenState extends State<SellerStockScreen> {
         ],
       ),
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
     setState(() => _busyProducts.add(id));
     try {
       await _service.quickStock(id, set: result);

@@ -395,7 +395,7 @@ class _SellerAddPaymentMethodScreenState
                   focusNode: focus,
                   onChanged: (v) => _provider.text = v,
                   decoration: InputDecoration(
-                      labelText: providerLabel,
+                      labelText: context.tr(providerLabel),
                       suffixIcon: const Icon(Icons.arrow_drop_down)),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? context.tr('مطلوب') : null,
@@ -411,8 +411,8 @@ class _SellerAddPaymentMethodScreenState
                   : TextInputType.number,
               textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(
-                labelText: numberLabel,
-                helperText: help,
+                labelText: context.tr(numberLabel),
+                helperText: context.tr(help),
                 helperMaxLines: 2,
                 errorText: _numberError,
                 errorMaxLines: 2,

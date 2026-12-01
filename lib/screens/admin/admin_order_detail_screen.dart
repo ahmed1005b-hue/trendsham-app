@@ -61,14 +61,15 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
         widget.orderId,
         employeeMode: widget.employeeMode,
       );
+      if (!mounted) return;
       setState(() {
         _order = order;
         _selectedStatus = null;
       });
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      setState(() => _error = 'تعذّر تحميل الطلب.');
+      if (mounted) setState(() => _error = 'تعذّر تحميل الطلب.');
     }
   }
 
@@ -101,6 +102,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
         reason: reason,
         employeeMode: widget.employeeMode,
       );
+      if (!mounted) return;
       setState(() {
         _order = updatedOrder;
         _selectedStatus = null;

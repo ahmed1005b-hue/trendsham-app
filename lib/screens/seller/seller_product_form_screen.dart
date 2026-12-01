@@ -349,6 +349,7 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
     final result = await ImagePickerHelper.pickMultiple();
 
     if (result.accepted.isNotEmpty) {
+      if (!mounted) return;
       setState(() {
         _newImages.addAll(result.accepted);
         _newImageColors.addAll(result.accepted.map((_) => null));

@@ -250,6 +250,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
     if (confirmed != true) return;
 
+    if (!mounted) return;
     setState(() => _isCancelling = true);
     try {
       final order = await _orderService.cancel(widget.orderId);
@@ -291,6 +292,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
     if (confirmed != true || parcel.id == null) return;
 
+    if (!mounted) return;
     setState(() => _isCancelling = true);
     try {
       final order = await _orderService.cancelParcel(widget.orderId, parcel.id!);

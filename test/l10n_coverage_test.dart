@@ -208,6 +208,104 @@ List<ArabicLiteral> extractArabicLiterals(String path, String src) {
   return out;
 }
 
+/// ما بين القوسين ابتداءً من القوس المفتوح [open] (مع تخطي النصوص)، أو null.
+String? _balanced(String src, int open) {
+  var depth = 0;
+  String? inStr;
+  for (var k = open; k < src.length; k++) {
+    final ch = src[k];
+    if (inStr != null) {
+      if (ch == r'\') {
+        k++;
+      } else if (ch == inStr) {
+        inStr = null;
+      }
+    } else if (ch == "'" || ch == '"') {
+      inStr = ch;
+    } else if ('([{'.contains(ch)) {
+      depth++;
+    } else if (')]}'.contains(ch) && --depth == 0) {
+      return src.substring(open + 1, k);
+    }
+  }
+  return null;
+}
+
+/// يقسم وسائط استدعاء على الفواصل العليا.
+List<String> _splitArgs(String args) {
+  final out = <String>[];
+  var depth = 0;
+  var from = 0;
+  String? inStr;
+  for (var k = 0; k < args.length; k++) {
+    final ch = args[k];
+    if (inStr != null) {
+      if (ch == r'\') {
+        k++;
+      } else if (ch == inStr) {
+        inStr = null;
+      }
+    } else if (ch == "'" || ch == '"') {
+      inStr = ch;
+    } else if ('([{'.contains(ch)) {
+      depth++;
+    } else if (')]}'.contains(ch)) {
+      depth--;
+    } else if (ch == ',' && depth == 0) {
+      out.add(args.substring(from, k).trim());
+      from = k + 1;
+    }
+  }
+  if (args.substring(from).trim().isNotEmpty) out.add(args.substring(from).trim());
+  return out;
+}
+
+/// دالة خاصة في الملف تعرض معاملاً نصياً خاماً (Text(x) أو tooltip:/labelText:/message: x)
+/// ويُمرَّر لها نص عربي حرفي: لا يُترجم. مثل `_toolButton(icon, onTap, 'إضافة للمقارنة')`.
+List<String> rawStringHelperCalls(String path, String src) {
+  final problems = <String>[];
+  final header = RegExp(
+      r'\n\s+(?:Widget|void|Future<\w+>)\s+(_\w+)\(([^()]*)\)\s*(\{|=>)');
+  for (final m in header.allMatches(src)) {
+    final name = m.group(1)!;
+    final params = m.group(2)!;
+    final body = m.group(3) == '{'
+        ? _balanced(src, m.end - 1) ?? ''
+        : src.substring(m.end, src.indexOf(';\n', m.end) < 0 ? src.length : src.indexOf(';\n', m.end));
+    final positional = params.split('{').first.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    final named = params.contains('{')
+        ? params.split('{').last.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).toList()
+        : const <String>[];
+    for (final (index, decl) in [...positional, ...named].indexed) {
+      final param = RegExp(r'^(?:required\s+)?String\??\s+(\w+)').firstMatch(decl)?.group(1);
+      if (param == null) continue;
+      final raw = RegExp('(?<![A-Za-z_])Text\\(\\s*$param\\b'
+              '|\\b(?:tooltip|message|labelText|hintText|helperText|semanticLabel)\\s*:\\s*$param\\s*[,)\\n]')
+          .hasMatch(body);
+      if (!raw) continue;
+      final isPositional = index < positional.length;
+      for (final call in RegExp('(?<![\\w.])${RegExp.escape(name)}\\(').allMatches(src)) {
+        if (call.start >= m.start && call.start < m.end) continue;
+        final args = _splitArgs(_balanced(src, call.end - 1) ?? '');
+        String? arg;
+        if (isPositional) {
+          if (index < args.length) arg = args[index];
+        } else {
+          arg = args
+              .where((a) => a.startsWith(RegExp('$param\\s*:')))
+              .map((a) => a.substring(a.indexOf(':') + 1).trim())
+              .firstOrNull;
+        }
+        if (arg != null && RegExp(r'''^['"]''').hasMatch(arg) && RegExp(r'[؀-ۿ]').hasMatch(arg)) {
+          final line = '\n'.allMatches(src.substring(0, call.start)).length + 1;
+          problems.add('$path:$line passes Arabic to $name($param), which shows it untranslated: $arg');
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 Map<String, String> _load(String lang) => Map<String, String>.from(
     jsonDecode(File('assets/l10n/$lang.json').readAsStringSync()) as Map);
 
@@ -282,6 +380,44 @@ void main() {
       return;
     }
     expect(problems, isEmpty, reason: problems.take(40).join('\n'));
+  });
+
+  test('app helpers do not show Arabic literals untranslated', () {
+    final problems = <String>[];
+    for (final path in translatedPaths) {
+      for (final file in _dartFiles(path)) {
+        problems.addAll(rawStringHelperCalls(
+            file.path.replaceAll(r'\', '/'), file.readAsStringSync().replaceAll('\r\n', '\n')));
+      }
+    }
+    expect(problems, isEmpty, reason: problems.take(40).join('\n'));
+  });
+
+  test('the helper check catches a raw parameter but not a translated one', () {
+    const src = '''
+class _S {
+  Widget build() => Row(children: [
+        _tool(Icons.add, 'إضافة للمقارنة'),
+        _field(label: 'الكمية'),
+        _ok(Icons.add, 'إضافة'),
+      ]);
+
+  Widget _tool(IconData icon, String tooltip) {
+    return IconButton(tooltip: tooltip, icon: Icon(icon));
+  }
+
+  Widget _field({required String label}) => TextField(
+      decoration: InputDecoration(labelText: label));
+
+  Widget _ok(IconData icon, String tooltip) {
+    return IconButton(tooltip: context.tr(tooltip), icon: Icon(icon));
+  }
+}
+''';
+    final problems = rawStringHelperCalls('x.dart', src);
+    expect(problems, hasLength(2));
+    expect(problems.first, contains('_tool(tooltip)'));
+    expect(problems.last, contains('_field(label)'));
   });
 
   test('translations keep every placeholder of their key', () {

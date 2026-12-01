@@ -263,6 +263,29 @@ class _AdminWithdrawalsScreenState extends State<AdminWithdrawalsScreen> {
                                   r['payment_method_verified'] == true),
                           ],
                         ),
+                        // حساب أُضيف قبل الطلب بقليل: تنبيه قبل التحويل (كالموقع)
+                        if (r['method_recently_added'] == true &&
+                            const ['pending', 'approved', 'processing']
+                                .contains(status))
+                          const Padding(
+                            key: ValueKey('payout-recently-added'),
+                            padding: EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                Icon(Icons.warning_amber_rounded,
+                                    size: 16, color: AppColors.danger),
+                                SizedBox(width: 4),
+                                Expanded(
+                                  child: AppText(
+                                      'حساب أُضيف حديثاً: تأكد من البائع قبل التحويل',
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.danger)),
+                                ),
+                              ],
+                            ),
+                          ),
                         _copyRow(account, ltr: true),
                         _copyRow(holder),
                       ],

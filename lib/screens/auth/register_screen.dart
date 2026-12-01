@@ -78,16 +78,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final extension = selected.name.split('.').last.toLowerCase();
       if (!{'jpg', 'jpeg', 'png', 'webp'}.contains(extension)) {
         await File(selected.path).delete();
+        if (!mounted) return;
         setState(() => _errorMessage = 'اختر صورة بصيغة JPG أو PNG أو WEBP.');
         return;
       }
       if (await File(selected.path).length() > 5 * 1024 * 1024) {
         await File(selected.path).delete();
+        if (!mounted) return;
         setState(() => _errorMessage = 'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.');
         return;
       }
 
       final previous = _identityDocument;
+      if (!mounted) return;
       setState(() {
         _identityDocument = selected;
         _errorMessage = null;
@@ -146,11 +149,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 : null,
           );
 
+      if (!mounted) return;
       setState(() => _otpStep = true);
     } on ApiException catch (e) {
-      setState(() => _errorMessage = e.message);
+      if (mounted) setState(() => _errorMessage = e.message);
     } catch (_) {
-      setState(() => _errorMessage = 'تعذّر الاتصال بالسيرفر.');
+      if (mounted) setState(() => _errorMessage = 'تعذّر الاتصال بالسيرفر.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

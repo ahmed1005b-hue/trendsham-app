@@ -45,6 +45,7 @@ class _AcceptInvitationDialogState extends State<_AcceptInvitationDialog> {
     try {
       if (_preview == null) {
         final p = await _service.check(_code.text);
+        if (!mounted) return;
         if (!p.usable) {
           setState(() => _error = p.problem);
         } else {

@@ -598,7 +598,7 @@ class _ProductCardState extends State<ProductCard> {
 
   Widget _navButton(IconData icon, VoidCallback onTap, String label) {
     return Tooltip(
-      message: label,
+      message: context.tr(label),
       child: Material(
           color: Colors.white.withValues(alpha: 0.92),
           shape: const CircleBorder(),
@@ -614,7 +614,7 @@ class _ProductCardState extends State<ProductCard> {
 
   Widget _toolButton(IconData icon, VoidCallback onTap, String tooltip) {
     return IconButton(
-        tooltip: tooltip,
+        tooltip: context.tr(tooltip),
         onPressed: onTap,
         style: IconButton.styleFrom(
             backgroundColor: Colors.white,

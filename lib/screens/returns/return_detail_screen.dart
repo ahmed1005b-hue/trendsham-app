@@ -73,6 +73,7 @@ class _ReturnDetailScreenState extends State<ReturnDetailScreen> {
     );
     if (confirmed != true) return;
 
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final updated = await _service.withdraw(widget.returnId);

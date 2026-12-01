@@ -52,6 +52,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Future<void> _pickAvatar() async {
     final result = await ImagePickerHelper.pickSingle();
+    if (!mounted) return;
     if (result.accepted.isNotEmpty) {
       setState(() => _selectedAvatar = result.accepted.first);
     } else if (result.errors.isNotEmpty && mounted) {
@@ -320,7 +321,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       firstDate: DateTime(1900),
                       lastDate: DateTime.now(),
                     );
-                    if (picked != null) setState(() => _birthDate = picked);
+                    if (picked != null && mounted) setState(() => _birthDate = picked);
                   },
                   child: InputDecorator(
                     decoration:

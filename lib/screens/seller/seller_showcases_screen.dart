@@ -160,6 +160,7 @@ class _ShowcaseDetailScreenState extends State<_ShowcaseDetailScreen> {
       ),
     );
     if (ok != true) return;
+    if (!mounted) return;
     setState(() => _cancelling = true);
     try {
       final message = await widget.service.cancelShowcase(widget.id);
@@ -311,7 +312,7 @@ class _SellerShowcaseCreateScreenState
       lastDate: today.add(const Duration(days: 365)),
       initialDateRange: _range,
     );
-    if (range == null) return;
+    if (range == null || !mounted) return;
     setState(() {
       _range = range;
       _slot = null;
@@ -378,6 +379,7 @@ class _SellerShowcaseCreateScreenState
     );
     if (ok != true) return;
 
+    if (!mounted) return;
     setState(() {
       _submitting = true;
       _error = null;

@@ -99,6 +99,7 @@ class SellerOrderRow {
     this.nextStatuses = const [],
     this.canPrintLabel = false,
     this.deliveryMode = 'platform',
+    this.nextStatusLabels = const {},
   });
 
   final int parcelId;
@@ -119,6 +120,9 @@ class SellerOrderRow {
   final List<String> nextStatuses;
   final bool canPrintLabel;
   final String deliveryMode;
+
+  /// اسم كل حالة تالية من السيرفر بلغة المستخدم (الاستلام من المحل: «جاهز للاستلام»)
+  final Map<String, String> nextStatusLabels;
 
   factory SellerOrderRow.fromJson(Map<String, dynamic> json) => SellerOrderRow(
         parcelId: (json['id'] as num?)?.toInt() ?? 0,
@@ -145,6 +149,10 @@ class SellerOrderRow {
             .toList(),
         canPrintLabel: json['can_print_label'] == true,
         deliveryMode: json['delivery_mode']?.toString() ?? 'platform',
+        nextStatusLabels: json['next_status_labels'] is Map
+            ? (json['next_status_labels'] as Map)
+                .map((k, v) => MapEntry(k.toString(), v.toString()))
+            : const {},
       );
 }
 

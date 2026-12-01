@@ -4,6 +4,7 @@ import '../../config/theme.dart';
 import '../../services/admin_operations_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
+import 'staff_store_support_screen.dart';
 
 /// محادثات الدعم بين الإدارة والبائعين.
 class AdminSupportScreen extends StatefulWidget {
@@ -81,11 +82,24 @@ class _AdminSupportScreenState extends State<AdminSupportScreen> {
               overflow: TextOverflow.ellipsis,
             ),
             isThreeLine: true,
-            trailing: unread > 0
-                ? Badge(
-                    label: AppText('$unread'),
-                    backgroundColor: AppColors.danger)
-                : null,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // البائع سمح لفريق الدعم بفتح لوحة متجره
+                if (c['store_access'] == true)
+                  Tooltip(
+                    message: context.tr('سمح بفتح لوحته'),
+                    child: const Icon(Icons.lock_open,
+                        size: 18, color: AppColors.emerald),
+                  ),
+                if (unread > 0) ...[
+                  const SizedBox(width: 6),
+                  Badge(
+                      label: AppText('$unread'),
+                      backgroundColor: AppColors.danger),
+                ],
+              ],
+            ),
             onTap: () async {
               await Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => AdminSupportDetailScreen(
@@ -107,10 +121,14 @@ class AdminSupportDetailScreen extends StatefulWidget {
     super.key,
     required this.conversationId,
     this.service,
+    this.storePanelBuilder,
   });
 
   final int conversationId;
   final AdminOperationsService? service;
+
+  /// للاختبار: شاشة لوحة المتجر بعد الدخول بإذن البائع.
+  final Widget Function(StoreSupportSession session)? storePanelBuilder;
 
   @override
   State<AdminSupportDetailScreen> createState() =>
@@ -125,6 +143,7 @@ class _AdminSupportDetailScreenState extends State<AdminSupportDetailScreen> {
   List<Map<String, dynamic>> _messages = [];
   String? _error;
   bool _sending = false;
+  bool _openingStore = false;
 
   @override
   void initState() {
@@ -184,6 +203,92 @@ class _AdminSupportDetailScreenState extends State<AdminSupportDetailScreen> {
     }
   }
 
+  /// يفتح لوحة المتجر بإذن البائع (توكن محدود المدة)، ثم يعود إلى المحادثة.
+  Future<void> _openStore() async {
+    final storeId = (_conversation?['vendor_id'] as num?)?.toInt();
+    if (storeId == null || _openingStore) return;
+    setState(() => _openingStore = true);
+    try {
+      final session = await _service.enterStore(storeId);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) =>
+            widget.storePanelBuilder?.call(session) ??
+            StaffStoreSupportScreen(session: session, service: _service),
+      ));
+      if (mounted) await _load();
+    } on ApiException catch (e) {
+      _snack(e.message);
+      if (mounted) await _load();
+    } finally {
+      if (mounted) setState(() => _openingStore = false);
+    }
+  }
+
+  /// لا إذن بعد: رسالة جاهزة تطلب من البائع السماح لفريق الدعم بفتح لوحته.
+  Future<void> _askStoreAccess() async {
+    setState(() => _sending = true);
+    try {
+      await _service.replySupport(
+        widget.conversationId,
+        // بالعربية كما يكتب فريق الدعم؛ تطبيق البائع يعرضها بلغته
+        'لحل مشكلتك نحتاج فتح لوحة متجرك. اسمح لفريق الدعم بذلك من صفحة الدعم في لوحتك، ويمكنك إنهاء الإذن متى شئت.',
+      );
+      await _load();
+    } on ApiException catch (e) {
+      _snack(e.message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Widget _storeAccessCard(bool closed) {
+    final access = _conversation?['store_access'];
+    if (access is! Map) return const SizedBox.shrink();
+    final active = access['active'] == true;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(active ? Icons.lock_open : Icons.lock_outline,
+                    color: active ? AppColors.emerald : AppColors.muted),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AppText(
+                    active
+                        ? 'سمح البائع لفريق الدعم بفتح لوحة متجره. كل ما تفعله داخلها يُسجَّل باسمك ويراه البائع.'
+                        : 'لفتح لوحة هذا المتجر يجب أن يسمح البائع بذلك من صفحة الدعم في لوحته.',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: active
+                  ? FilledButton.icon(
+                      onPressed: _openingStore ? null : _openStore,
+                      icon: const Icon(Icons.storefront_outlined),
+                      label: const AppText('فتح لوحة المتجر'),
+                    )
+                  : OutlinedButton.icon(
+                      onPressed: closed || _sending ? null : _askStoreAccess,
+                      icon: const Icon(Icons.key_outlined),
+                      label: const AppText('اطلب الإذن من البائع'),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _snack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -213,6 +318,7 @@ class _AdminSupportDetailScreenState extends State<AdminSupportDetailScreen> {
               ? const LoadingIndicator()
               : Column(
                   children: [
+                    _storeAccessCard(closed),
                     Expanded(
                       child: _messages.isEmpty
                           ? const AppStateMessage(

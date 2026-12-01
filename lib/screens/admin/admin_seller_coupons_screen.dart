@@ -66,6 +66,7 @@ class _AdminSellerCouponsScreenState extends State<AdminSellerCouponsScreen> {
       reason = await _askReason('إيقاف الكوبون');
       if (reason == null) return;
     }
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final message = await _service.reviewCoupon(c.id, action, reason: reason);

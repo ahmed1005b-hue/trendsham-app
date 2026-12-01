@@ -24,9 +24,70 @@ class ApiClient {
   static const Duration _defaultTimeout = Duration(seconds: 15);
   static const Duration _uploadTimeout = Duration(seconds: 120);
 
+  /// «وضع الدعم»: موظف داخل لوحة متجر بإذن البائع. توكن محدود المدة على حساب البائع،
+  /// في الذاكرة فقط: كل الطلبات تحمله بدل توكن الموظف حتى يخرج من لوحة المتجر.
+  static String? supportAccessToken;
+
+  /// يُستدعى مرة واحدة عندما يُنهي السيرفر «وضع الدعم» (أنهى البائع الإذن، انتهت المدة،
+  /// أو لم يعد الموظف في فريق الدعم). تضبطه شاشة لوحة المتجر لتخرج منها.
+  static void Function(String message)? onSupportAccessEnded;
+
+  static const String _supportAccessEnded = 'انتهى دخولك إلى لوحة المتجر.';
+
+  /// يُنهي «وضع الدعم» محلياً: تعود الطلبات إلى توكن الموظف.
+  static void endSupportAccess({String? message}) {
+    if (supportAccessToken == null) return;
+    supportAccessToken = null;
+    final callback = onSupportAccessEnded;
+    onSupportAccessEnded = null;
+    if (message != null) callback?.call(message);
+  }
+
+  /// كل توكنات «وضع الدعم» في هذه الجلسة: رد 401 على طلب حمل أحدها لا يُخرج الموظف من حسابه.
+  static final Set<String> _supportTokens = {};
+
+  /// يبدأ «وضع الدعم» بتوكن لوحة المتجر.
+  static void startSupportAccess(String token,
+      {required void Function(String message) onEnded}) {
+    supportAccessToken = token;
+    _supportTokens.add(token);
+    onSupportAccessEnded = onEnded;
+  }
+
+  /// رسالة انتهاء «وضع الدعم» إن كان الرد على طلب بتوكن الدعم يُنهيه:
+  /// 401 (انتهت المدة أو حُذف التوكن) أو 409 بالرمز support_access_ended. وإلا null.
+  @visibleForTesting
+  static String? supportAccessEndMessage(http.Response res) {
+    final auth = res.request?.headers['Authorization'] ?? '';
+    if (!auth.startsWith('Bearer ') ||
+        !_supportTokens.contains(auth.substring(7))) {
+      return null;
+    }
+    if (res.statusCode == 401) return _supportAccessEnded;
+    if (res.statusCode != 409) return null;
+    try {
+      final decoded = jsonDecode(utf8.decode(res.bodyBytes, allowMalformed: true));
+      if (decoded is Map && decoded['code'] == 'support_access_ended') {
+        return decoded['message']?.toString() ?? _supportAccessEnded;
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
+  /// ينهي «وضع الدعم» ويرمي رسالته إن كان الرد يُنهيه.
+  static void _checkSupportAccessEnded(http.Response res) {
+    final message = supportAccessEndMessage(res);
+    if (message == null) return;
+    endSupportAccess(message: message);
+    throw ApiException(message, statusCode: res.statusCode);
+  }
+
   final AuthTokenStorage _tokenStorage = AuthTokenStorage();
 
-  Future<String?> get token => _tokenStorage.read();
+  Future<String?> get token async =>
+      supportAccessToken ?? await _tokenStorage.read();
 
   Future<void> saveToken(String token) => _tokenStorage.write(token);
 
@@ -220,6 +281,7 @@ class ApiClient {
     } catch (_) {
       decoded = null;
     }
+    _checkSupportAccessEnded(res);
     if (res.statusCode == 401) {
       _notifyUnauthorized(path);
       throw const ApiException(_sessionExpired, statusCode: 401);
@@ -263,6 +325,7 @@ class ApiClient {
   }
 
   dynamic _handle(http.Response res, {bool withAuth = true, String? path}) {
+    if (withAuth) _checkSupportAccessEnded(res);
     if (res.statusCode == 401 && withAuth) {
       _notifyUnauthorized(path);
     }

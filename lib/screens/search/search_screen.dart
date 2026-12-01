@@ -228,7 +228,7 @@ class _SearchScreenState extends State<SearchScreen> {
         t: _t,
       ),
     );
-    if (applied != null) {
+    if (applied != null && mounted) {
       setState(() {
         _sort = applied.sort;
         _minPrice = applied.minPrice;

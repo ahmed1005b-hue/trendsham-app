@@ -276,6 +276,8 @@ void main() {
     var compared = false;
 
     await tester.pumpWidget(MaterialApp(
+      // التلميح يُترجم الآن مع لغة التطبيق: نفحصه بالعربية
+      locale: const Locale('ar'),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,

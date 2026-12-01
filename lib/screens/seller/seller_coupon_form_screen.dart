@@ -173,7 +173,7 @@ class _SellerCouponFormScreenState extends State<SellerCouponFormScreen> {
       firstDate: start ? now : (_locked ? _endsAt : now),
       lastDate: now.add(const Duration(days: 365)),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     setState(() => start ? _startsAt = picked : _endsAt = picked);
   }
 
