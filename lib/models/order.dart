@@ -351,6 +351,12 @@ class Order {
       ? serverStatusLabel!
       : statusLabels[status] ?? status;
 
+  /// أُلغي طرد متجر هذا البند: يبقى في سجل الطلب لكنه خارج المبلغ (نفس الموقع).
+  bool itemParcelCancelled(OrderItem item) =>
+      item.vendorId != null &&
+      shipments.any((s) =>
+          s.sellerProfileId == item.vendorId && s.status == 'cancelled');
+
   /// خرجت بضاعة من الطلب: لا يُلغى بعدها (رفض استلام أو إرجاع). نفس قاعدة الخادم.
   bool get hasShipped =>
       status == 'shipped' ||

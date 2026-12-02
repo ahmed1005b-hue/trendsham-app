@@ -505,7 +505,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       AppText(
-                                          '${item.displayName} × ${item.quantity}'),
+                                          '${item.displayName} × ${item.quantity}',
+                                          style: order.itemParcelCancelled(item)
+                                              ? const TextStyle(
+                                                  color: AppColors.muted,
+                                                  decoration:
+                                                      TextDecoration.lineThrough)
+                                              : null),
+                                      if (order.itemParcelCancelled(item))
+                                        const AppText('أُلغي طرده',
+                                            key: ValueKey('item-parcel-cancelled'),
+                                            style: TextStyle(
+                                                fontSize: 11,
+                                                color: AppColors.danger,
+                                                fontWeight: FontWeight.w600)),
                                       Row(children: [
                                         AppText(
                                             '${formatSyp(item.unitPrice)} ل.س',
@@ -539,7 +552,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     ],
                                   ),
                                 ),
-                                AppText('${formatSyp(item.subtotal)} ل.س'),
+                                AppText('${formatSyp(item.subtotal)} ل.س',
+                                    style: order.itemParcelCancelled(item)
+                                        ? const TextStyle(
+                                            color: AppColors.muted,
+                                            decoration:
+                                                TextDecoration.lineThrough)
+                                        : null),
                               ],
                             ),
                             if (item.canBeReviewed)
