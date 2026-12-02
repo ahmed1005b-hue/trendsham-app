@@ -180,7 +180,10 @@ void main() {
   test('reason labels match the server REASON_LABELS', () {
     expect(returnReasonLabel('damaged'), 'المنتج تالف');
     expect(returnReasonLabel('not_as_described'), 'لا يطابق الوصف');
-    expect(returnReasonLabel('wrong_size_or_color'), 'مقاس أو لون خاطئ');
+    expect(returnReasonLabel('too_small'), 'المقاس صغير علي');
+    expect(returnReasonLabel('too_large'), 'المقاس كبير علي');
+    expect(returnReasonLabel('wrong_size_or_color'),
+        'وصلني مقاس أو لون غير اللي طلبته');
     expect(returnReasonLabel('changed_mind'), 'غيّرت رأيي');
     expect(returnReasonLabel('other'), 'سبب آخر');
   });

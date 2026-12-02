@@ -117,6 +117,9 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
   static String? _validStatus(String? s) =>
       const ['draft', 'active', 'inactive'].contains(s) ? s : null;
   final List<XFile> _newImages = [];
+
+  /// "حسّن صوري تلقائياً": السيرفر يحسّن الصور الجديدة بخلفية بيضاء بعد الحفظ.
+  bool _enhanceImages = false;
   List<ProductImage> _existingImages = [];
   ProductOptionsController? _options;
 
@@ -518,6 +521,9 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
       fields.addAll(SellerService.variantFields(options.toVariantMaps(),
           replace: widget.isEditing));
       _addImageColorFields(fields);
+      if (_enhanceImages && _newImages.isNotEmpty) {
+        fields['enhance_images'] = '1';
+      }
     }
 
     try {
@@ -778,6 +784,22 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
                           ),
                         ],
                       ),
+                      if (_newImages.isNotEmpty)
+                        CheckboxListTile(
+                          key: const Key('product-enhance-images'),
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value: _enhanceImages,
+                          onChanged: (v) =>
+                              setState(() => _enhanceImages = v ?? false),
+                          title: const AppText('حسّن صوري تلقائياً',
+                              style: TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: const AppText(
+                              'نشيل خلفية الصور الجديدة ونحط خلفية بيضاء نظيفة خلال دقيقة. الصورة الأصلية بتضل محفوظة.',
+                              style: TextStyle(fontSize: 12)),
+                          secondary: const Icon(Icons.auto_awesome,
+                              color: Color(0xFF6D28D9)),
+                        ),
                       const SizedBox(height: 20),
                       DropdownButtonFormField<int>(
                         initialValue: _selectedCategoryId != null &&

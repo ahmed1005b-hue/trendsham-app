@@ -1,5 +1,7 @@
 import '../../services/loyalty_service.dart';
 import '../../widgets/store_coupons_strip.dart';
+import '../../widgets/size_advice_box.dart';
+import '../../models/size_advice.dart';
 import 'dart:ui';
 import '../../models/product_options.dart';
 import 'package:flutter/material.dart';
@@ -182,8 +184,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void _initVariantSelection(Product product) {
     final vs = product.variants;
     if (vs.isEmpty) return;
-    final first =
-        vs.firstWhere((v) => v.stockQuantity > 0, orElse: () => vs.first);
+    final suggested =
+        product.sizeAdvice?.isOk == true ? product.sizeAdvice!.size : null;
+    final first = vs.firstWhere(
+        (v) =>
+            v.stockQuantity > 0 &&
+            suggested != null &&
+            SizeAdvice.letter(v.size) == suggested,
+        orElse: () =>
+            vs.firstWhere((v) => v.stockQuantity > 0, orElse: () => vs.first));
     _selectedVariantId = first.id;
     _selectedColor = first.color;
     _selectedSize = first.size;
@@ -203,6 +212,32 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       _selectedQuantity = 1;
     });
     _jumpToColorImage(color);
+  }
+
+  /// مساعد المقاسات: يحفظ الطول والوزن ويحدّث الاقتراح، ويختار المقاس المقترح.
+  Future<SizeAdvice?> _saveMeasurements(
+      int heightCm, int weightKg, String? gender) async {
+    final product = _product;
+    if (product == null) return null;
+    final advice = await ProfileService().saveMeasurements(
+        heightCm: heightCm,
+        weightKg: weightKg,
+        gender: gender,
+        productId: product.id);
+    if (!mounted || advice == null) return advice;
+    setState(() => _product = _product!.copyWith(sizeAdvice: advice));
+    if (advice.isOk) {
+      final match = _sizeKeys
+          .where((s) => SizeAdvice.letter(s) == advice.size)
+          .firstOrNull;
+      if (match != null) _selectSize(match);
+    }
+    return advice;
+  }
+
+  Future<void> _loginForSizeAdvice() async {
+    final authenticated = await showAuthRequiredDialog(context);
+    if (mounted && authenticated) await _load();
   }
 
   void _selectSize(String? size) {
@@ -321,9 +356,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     setState(() => _isAddingToCart = true);
     try {
       final variant = _selectedVariant;
-      await context.read<CartProvider>().add(_product!.id,
-          quantity: qty,
-          variantId: variant?.id);
+      await context
+          .read<CartProvider>()
+          .add(_product!.id, quantity: qty, variantId: variant?.id);
       if (!mounted) return;
       await FlyToCart.run(
         context,
@@ -785,10 +820,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Row(children: [
-                        const Icon(Icons.diamond_outlined, size: 16, color: Color(0xFF9A7425)),
+                        const Icon(Icons.diamond_outlined,
+                            size: 16, color: Color(0xFF9A7425)),
                         const SizedBox(width: 4),
-                        AppText('ستكسب ${pointsLabel(product.willEarnPoints)} عند استلام الطلب',
-                            style: const TextStyle(color: Color(0xFF9A7425), fontSize: 13)),
+                        AppText(
+                            'ستكسب ${pointsLabel(product.willEarnPoints)} عند استلام الطلب',
+                            style: const TextStyle(
+                                color: Color(0xFF9A7425), fontSize: 13)),
                       ]),
                     ),
                   if (product.storeCoupons.isNotEmpty)
@@ -900,6 +938,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         }).toList(),
                       ),
                       const SizedBox(height: 12),
+                      if (_product!.sizeAdvice != null)
+                        SizeAdviceBox(
+                          advice: _product!.sizeAdvice!,
+                          onSave: _saveMeasurements,
+                          onLogin: _loginForSizeAdvice,
+                        ),
                     ],
                   ],
 

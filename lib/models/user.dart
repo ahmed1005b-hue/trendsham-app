@@ -67,6 +67,10 @@ class AppUser {
   final String? birthDate;
   final String? city;
   final String? gender;
+
+  /// الطول والوزن لمساعد المقاسات
+  final int? heightCm;
+  final int? weightKg;
   final String? avatar;
   final String role;
   final SellerProfileSummary? sellerProfile;
@@ -94,6 +98,8 @@ class AppUser {
     this.birthDate,
     this.city,
     this.gender,
+    this.heightCm,
+    this.weightKg,
     this.avatar,
     required this.role,
     this.sellerProfile,
@@ -142,6 +148,8 @@ class AppUser {
       birthDate: json['birth_date']?.toString(),
       city: json['city']?.toString(),
       gender: json['gender'] is String ? json['gender']?.toString() : null,
+      heightCm: (json['height_cm'] as num?)?.toInt(),
+      weightKg: (json['weight_kg'] as num?)?.toInt(),
       avatar: json['avatar']?.toString() ??
           json['avatar_url']?.toString() ??
           json['profile_photo_path']?.toString(),

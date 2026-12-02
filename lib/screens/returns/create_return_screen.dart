@@ -20,8 +20,12 @@ String returnReasonLabel(String key) {
       return 'المنتج تالف';
     case 'not_as_described':
       return 'لا يطابق الوصف';
+    case 'too_small':
+      return 'المقاس صغير علي';
+    case 'too_large':
+      return 'المقاس كبير علي';
     case 'wrong_size_or_color':
-      return 'مقاس أو لون خاطئ';
+      return 'وصلني مقاس أو لون غير اللي طلبته';
     case 'changed_mind':
       return 'غيّرت رأيي';
     default:
@@ -90,7 +94,8 @@ class _CreateReturnScreenState extends State<CreateReturnScreen> {
         if (e.value > 0) e.key: e.value
     };
     if (selected.isEmpty) {
-      setState(() => _error = 'اختر منتجاً واحداً على الأقل بكمية أكبر من صفر.');
+      setState(
+          () => _error = 'اختر منتجاً واحداً على الأقل بكمية أكبر من صفر.');
       return;
     }
     if (_reason == null) {
@@ -216,8 +221,7 @@ class _CreateReturnScreenState extends State<CreateReturnScreen> {
                       style: TextStyle(fontWeight: FontWeight.bold)),
                   if (storeGroups.length > 1)
                     const AppText('طلب الإرجاع الواحد يخص متجراً واحداً.',
-                        style:
-                            TextStyle(color: AppColors.muted, fontSize: 12)),
+                        style: TextStyle(color: AppColors.muted, fontSize: 12)),
                   const SizedBox(height: 4),
                   for (final group in storeGroups) ..._storeSection(group),
                 ],
@@ -292,7 +296,8 @@ class _CreateReturnScreenState extends State<CreateReturnScreen> {
                             top: 0,
                             end: 0,
                             child: InkWell(
-                              onTap: () => setState(() => _photos.remove(photo)),
+                              onTap: () =>
+                                  setState(() => _photos.remove(photo)),
                               child: const CircleAvatar(
                                   radius: 10,
                                   backgroundColor: Colors.black54,

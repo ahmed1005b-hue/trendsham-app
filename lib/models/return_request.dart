@@ -17,6 +17,8 @@ DateTime? _toDate(dynamic value) =>
 const returnReasonKeys = [
   'damaged',
   'not_as_described',
+  'too_small',
+  'too_large',
   'wrong_size_or_color',
   'changed_mind',
   'other',
@@ -155,6 +157,7 @@ class ReturnRequest {
   final String? orderNumber;
   final String? storeName;
   final String? customerName;
+
   /// إجمالي المسترد ويشمل أجرة التوصيل إن رُدّت ([shippingRefund] جزء منه لا إضافة عليه).
   final double refundAmount;
   final double shippingRefund;
@@ -276,11 +279,10 @@ class ReturnsPage {
           .whereType<Map>()
           .map((m) => ReturnRequest.fromJson(Map<String, dynamic>.from(m)))
           .toList(),
-      currentPage:
-          int.tryParse('${meta['current_page'] ?? requestedPage}') ??
-              requestedPage,
-      lastPage:
-          int.tryParse('${meta['last_page'] ?? requestedPage}') ?? requestedPage,
+      currentPage: int.tryParse('${meta['current_page'] ?? requestedPage}') ??
+          requestedPage,
+      lastPage: int.tryParse('${meta['last_page'] ?? requestedPage}') ??
+          requestedPage,
       total: int.tryParse('${meta['total'] ?? 0}') ?? 0,
     );
   }

@@ -5,11 +5,13 @@ import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
+import '../../models/user.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/profile_and_notifications_service.dart';
 import '../../services/api_exception.dart';
 import '../../utils/image_picker_helper.dart';
 import '../../widgets/text_prompt_dialog.dart';
+import '../../widgets/size_advice_box.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -48,6 +50,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         TextEditingController(text: user?.nationalNumber ?? '');
     _cityController = TextEditingController(text: user?.city ?? '');
     _gender = user?.gender;
+  }
+
+  String _measurementsLabel(BuildContext context, AppUser user) => context
+      .tr(':height سم · :weight كغ')
+      .replaceAll(':height', '${user.heightCm}')
+      .replaceAll(':weight', '${user.weightKg}');
+
+  /// مساعد المقاسات: الطول والوزن يُحفظان مباشرة (بلا زر "حفظ التعديلات").
+  Future<void> _editMeasurements() async {
+    final auth = context.read<AuthProvider>();
+    final user = auth.user;
+    await showMeasurementsSheet(
+      context,
+      heightCm: user?.heightCm,
+      weightKg: user?.weightKg,
+      askGender: false,
+      onSave: (height, weight, _) async {
+        final service = ProfileService();
+        await service.saveMeasurements(heightCm: height, weightKg: weight);
+        auth.updateUser(await service.show());
+        return null;
+      },
+    );
   }
 
   Future<void> _pickAvatar() async {
@@ -149,7 +174,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.read<AuthProvider>().user;
+    final user = context.watch<AuthProvider>().user;
 
     return Scaffold(
       appBar: AppBar(title: const AppText('تعديل البيانات الشخصية')),
@@ -269,8 +294,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   // البريد إلزامي (قرار المتجر)، ويُتحقق من صيغته قبل الإرسال
                   validator: (v) {
                     final value = v?.trim() ?? '';
-                    if (value.isEmpty) return context.tr('البريد الإلكتروني مطلوب.');
-                    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)) {
+                    if (value.isEmpty)
+                      return context.tr('البريد الإلكتروني مطلوب.');
+                    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                        .hasMatch(value)) {
                       return context.tr('صيغة البريد الإلكتروني غير صحيحة.');
                     }
                     return null;
@@ -321,7 +348,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       firstDate: DateTime(1900),
                       lastDate: DateTime.now(),
                     );
-                    if (picked != null && mounted) setState(() => _birthDate = picked);
+                    if (picked != null && mounted)
+                      setState(() => _birthDate = picked);
                   },
                   child: InputDecorator(
                     decoration:
@@ -367,6 +395,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   controller: _cityController,
                   decoration: InputDecoration(labelText: context.tr('المدينة')),
                 ),
+                if (user?.role == 'customer') ...[
+                  const SizedBox(height: 12),
+                  ListTile(
+                    key: const Key('profile-measurements'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.straighten),
+                    title: const AppText('مقاساتي'),
+                    subtitle: user?.heightCm != null && user?.weightKg != null
+                        ? Text(_measurementsLabel(context, user!))
+                        : const AppText(
+                            'اكتب طولك ووزنك لنقترح عليك مقاسك على قطع اللبس.'),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: _editMeasurements,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 TextFormField(
                   initialValue: user?.phone,

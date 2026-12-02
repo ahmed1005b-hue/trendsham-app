@@ -1,6 +1,7 @@
-﻿import '../models/notification.dart';
+import '../models/notification.dart';
 import '../models/page_result.dart';
 import '../models/product.dart';
+import '../models/size_advice.dart';
 import '../models/user.dart';
 import 'package:image_picker/image_picker.dart';
 import 'api_client.dart';
@@ -41,10 +42,27 @@ class NotificationService {
 class ProfileService {
   final ApiClient _api = ApiClient();
 
+  /// يحفظ الطول والوزن (مساعد المقاسات). مع productId يرجع اقتراح تلك القطعة.
+  Future<SizeAdvice?> saveMeasurements({
+    required int heightCm,
+    required int weightKg,
+    String? gender,
+    int? productId,
+  }) async {
+    final data = await _api.put('/profile/measurements', body: {
+      'height_cm': heightCm,
+      'weight_kg': weightKg,
+      if (gender != null) 'gender': gender,
+      if (productId != null) 'product_id': productId,
+    });
+    return data is Map ? SizeAdvice.tryParse(data['size_advice']) : null;
+  }
+
   Future<AppUser> show() async {
     final data = await _api.get('/profile');
     return AppUser.fromJson(data['data'] ?? data);
   }
+
   Future<AppUser> update({
     required String firstName,
     required String lastName,
@@ -67,6 +85,7 @@ class ProfileService {
     void put(String key, String? value) {
       if (value != null) fields[key] = value;
     }
+
     put('address', address);
     put('country_code', countryCode);
     put('national_number', nationalNumber);

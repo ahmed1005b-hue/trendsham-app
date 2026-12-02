@@ -1,3 +1,4 @@
+import 'size_advice.dart';
 import 'store_coupon.dart';
 import 'category.dart';
 import 'vendor.dart';
@@ -134,6 +135,9 @@ class Product {
 
   /// كوبونات متجر المنتج التي تشمله (من تفاصيل المنتج فقط)
   final List<StoreCoupon> storeCoupons;
+
+  /// مساعد المقاسات لقطع اللبس (من تفاصيل المنتج فقط)
+  final SizeAdvice? sizeAdvice;
   final int viewsCount;
   final int salesCount;
 
@@ -169,6 +173,7 @@ class Product {
     this.isNew = false,
     this.willEarnPoints = 0,
     this.storeCoupons = const [],
+    this.sizeAdvice,
     this.viewsCount = 0,
     this.salesCount = 0,
   });
@@ -272,6 +277,7 @@ class Product {
     bool? isNew,
     int? willEarnPoints,
     List<StoreCoupon>? storeCoupons,
+    SizeAdvice? sizeAdvice,
     int? viewsCount,
     int? salesCount,
   }) {
@@ -309,6 +315,7 @@ class Product {
       isNew: isNew ?? this.isNew,
       willEarnPoints: willEarnPoints ?? this.willEarnPoints,
       storeCoupons: storeCoupons ?? this.storeCoupons,
+      sizeAdvice: sizeAdvice ?? this.sizeAdvice,
       viewsCount: viewsCount ?? this.viewsCount,
       salesCount: salesCount ?? this.salesCount,
     );
@@ -403,6 +410,7 @@ class Product {
       isNew: json['is_new'] == true,
       willEarnPoints: _toInt(json['will_earn_points']) ?? 0,
       storeCoupons: StoreCoupon.listFrom(json['store_coupons']),
+      sizeAdvice: SizeAdvice.tryParse(json['size_advice']),
       viewsCount: _toInt(json['views_count']) ?? _toInt(json['views']) ?? 0,
       salesCount: _toInt(json['sales_count']) ?? _toInt(json['sales']) ?? 0,
     );
