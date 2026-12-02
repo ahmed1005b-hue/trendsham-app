@@ -21,6 +21,7 @@ class _FakeApiClient extends ApiClient {
     Map<String, dynamic>? query,
     bool withAuth = true,
     Map<String, String>? headers,
+    Duration? timeout,
   }) async {
     this.query = query;
     return {

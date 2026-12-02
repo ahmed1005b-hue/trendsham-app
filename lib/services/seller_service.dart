@@ -10,6 +10,8 @@ import 'package:image_picker/image_picker.dart';
 import 'api_client.dart';
 import 'dart:typed_data';
 import '../models/page_result.dart';
+import '../models/photo_studio.dart';
+import '../models/vendor.dart' show ProductImage;
 
 class SellerService {
   final ApiClient _api = ApiClient();
@@ -264,6 +266,30 @@ class SellerService {
     await _api.post('/seller/products/$productId/images/$imageId/primary');
   }
 
+  // ===== استوديو الصور: إزالة الخلفية ووضع خلفية بيضاء أو مشهد =====
+  /// معاينة الصورة على كل خلفية. أول مرة أبطأ (نموذج ذكاء اصطناعي على السيرفر).
+  Future<PhotoStudioPreview> photoStudioPreview(
+      int productId, int imageId) async {
+    final data = await _api.get(
+        '/seller/products/$productId/images/$imageId/studio',
+        timeout: const Duration(seconds: 120));
+    return PhotoStudioPreview.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  Future<ProductImage> applyPhotoStudio(
+      int productId, int imageId, String scene) async {
+    final data = await _api.post(
+        '/seller/products/$productId/images/$imageId/studio',
+        body: {'scene': scene});
+    return ProductImage.fromJson(Map<String, dynamic>.from(data['image']));
+  }
+
+  Future<ProductImage> restorePhotoStudio(int productId, int imageId) async {
+    final data =
+        await _api.delete('/seller/products/$productId/images/$imageId/studio');
+    return ProductImage.fromJson(Map<String, dynamic>.from(data['image']));
+  }
+
   // ===== أسئلة العملاء على منتجاتي =====
   Future<List<Map<String, dynamic>>> questions() async {
     final data = await _api.get('/seller/questions');
@@ -423,8 +449,8 @@ class SellerService {
         ? Map<String, dynamic>.from(rawData['meta'])
         : const <String, dynamic>{};
     final counts = meta['counts'] is Map
-        ? (meta['counts'] as Map).map(
-            (k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0))
+        ? (meta['counts'] as Map)
+            .map((k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0))
         : const <String, int>{};
     return SellerOrdersPage(
       rows: list

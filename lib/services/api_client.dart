@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -66,7 +66,8 @@ class ApiClient {
     if (res.statusCode == 401) return _supportAccessEnded;
     if (res.statusCode != 409) return null;
     try {
-      final decoded = jsonDecode(utf8.decode(res.bodyBytes, allowMalformed: true));
+      final decoded =
+          jsonDecode(utf8.decode(res.bodyBytes, allowMalformed: true));
       if (decoded is Map && decoded['code'] == 'support_access_ended') {
         return decoded['message']?.toString() ?? _supportAccessEnded;
       }
@@ -158,11 +159,12 @@ class ApiClient {
   Future<dynamic> get(String path,
       {Map<String, dynamic>? query,
       bool withAuth = true,
-      Map<String, String>? headers}) async {
+      Map<String, String>? headers,
+      Duration? timeout}) async {
     final res = await _send(() async {
       return http.get(_uri(path, query),
           headers: await _headers(withAuth: withAuth, extraHeaders: headers));
-    });
+    }, timeout: timeout ?? _defaultTimeout);
     return _handle(res, withAuth: withAuth, path: path);
   }
 

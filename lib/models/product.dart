@@ -428,6 +428,8 @@ class Product {
             isPrimary: map['is_primary'] as bool? ?? (i == 0),
             color: map['color']?.toString(),
             colorName: map['color_name']?.toString(),
+            colorHex: map['color_hex']?.toString(),
+            studioEdited: map['studio_edited'] == true,
           ));
         }
       } else if (item is String && item.isNotEmpty) {

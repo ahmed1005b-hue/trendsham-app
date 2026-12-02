@@ -9,6 +9,9 @@ class ProductImage {
   final String? colorName;
   final String? colorHex;
 
+  /// حسّنها البائع في استوديو الصور (الأصل محفوظ ويقدر يرجع له)
+  final bool studioEdited;
+
   ProductImage({
     required this.id,
     required this.url,
@@ -17,6 +20,7 @@ class ProductImage {
     this.color,
     this.colorName,
     this.colorHex,
+    this.studioEdited = false,
   });
 
   factory ProductImage.fromJson(Map<String, dynamic> json) {
@@ -28,6 +32,7 @@ class ProductImage {
       color: json['color'] ?? json['color_code'],
       colorName: json['color_name'],
       colorHex: json['color_hex']?.toString(),
+      studioEdited: json['studio_edited'] == true,
     );
   }
 

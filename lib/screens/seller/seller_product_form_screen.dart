@@ -15,6 +15,7 @@ import '../../services/api_exception.dart';
 import '../../models/product_options.dart';
 import '../../widgets/app_state_message.dart';
 import '../../utils/image_picker_helper.dart';
+import 'photo_studio_screen.dart';
 import 'product_options_controller.dart';
 import 'product_options_editor.dart';
 
@@ -230,7 +231,8 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
         }
         _rejectionNote = full.rejectionNote ?? _rejectionNote;
         if (full.adminApproved != null) {
-          _awaitingApproval = full.status == 'active' && full.adminApproved == false;
+          _awaitingApproval =
+              full.status == 'active' && full.adminApproved == false;
         }
         if (full.weightGrams != null) {
           _weightController.text = (full.weightGrams! / 1000)
@@ -241,8 +243,8 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
         _selectedCategoryId = full.category?.id;
         _hadVariants = full.variants.isNotEmpty;
         _stockSnapshot = jsonEncode({
-          'product': int.tryParse(_stockController.text.trim()) ??
-              full.stockQuantity,
+          'product':
+              int.tryParse(_stockController.text.trim()) ?? full.stockQuantity,
           'variants': {
             for (final v in full.variants) '${v.id}': v.stockQuantity,
           },
@@ -385,6 +387,26 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
     }
   }
 
+  /// استوديو الصور: يرجع بالصورة المحسّنة فتحل مكان القديمة.
+  Future<void> _openPhotoStudio(ProductImage image) async {
+    final productId = widget.product!.id;
+    final updated = await Navigator.of(context).push<ProductImage>(
+      MaterialPageRoute(
+        builder: (_) => PhotoStudioScreen(
+          loadPreview: () =>
+              _sellerService.photoStudioPreview(productId, image.id),
+          apply: (scene) =>
+              _sellerService.applyPhotoStudio(productId, image.id, scene),
+          restore: () => _sellerService.restorePhotoStudio(productId, image.id),
+        ),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    setState(() => _existingImages = [
+          for (final i in _existingImages) i.id == updated.id ? updated : i,
+        ]);
+  }
+
   Future<void> _setPrimaryImage(ProductImage image) async {
     try {
       await _sellerService.setPrimaryImage(widget.product!.id, image.id);
@@ -398,6 +420,7 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
                 color: i.color,
                 colorName: i.colorName,
                 colorHex: i.colorHex,
+                studioEdited: i.studioEdited,
               ),
           ]);
     } on ApiException catch (e) {
@@ -509,13 +532,14 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: AppText(serverMessage ?? (!widget.isEditing
-                ? 'تم إنشاء المنتج، بانتظار موافقة الإدارة.'
-                : _status == 'active' && _initialStatus != 'active'
-                    ? 'تم تحديث المنتج، وسيظهر للزبائن بعد موافقة الإدارة.'
-                    : _status == 'active'
-                        ? 'تم تحديث المنتج.'
-                        : 'تم تحديث المنتج. حالته «مسودة» أو «غير نشط» فلا يظهر للزبائن.'))),
+            content: AppText(serverMessage ??
+                (!widget.isEditing
+                    ? 'تم إنشاء المنتج، بانتظار موافقة الإدارة.'
+                    : _status == 'active' && _initialStatus != 'active'
+                        ? 'تم تحديث المنتج، وسيظهر للزبائن بعد موافقة الإدارة.'
+                        : _status == 'active'
+                            ? 'تم تحديث المنتج.'
+                            : 'تم تحديث المنتج. حالته «مسودة» أو «غير نشط» فلا يظهر للزبائن.'))),
       );
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
@@ -713,6 +737,8 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
                                 onDelete: () => _deleteExistingImage(img),
                                 isPrimary: img.isPrimary,
                                 onSetPrimary: () => _setPrimaryImage(img),
+                                onStudio: () => _openPhotoStudio(img),
+                                studioEdited: img.studioEdited,
                               )),
                           ..._newImages
                               .asMap()
@@ -878,8 +904,8 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
                       TextFormField(
                         key: const ValueKey('product-weight'),
                         controller: _weightController,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
                         decoration: InputDecoration(
                           labelText: context.tr('وزن القطعة مع التغليف'),
                           suffixText: context.tr('كغ'),
@@ -952,7 +978,9 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
       required VoidCallback onDelete,
       bool isPrimary = false,
       Widget? colorChip,
-      VoidCallback? onSetPrimary}) {
+      VoidCallback? onSetPrimary,
+      VoidCallback? onStudio,
+      bool studioEdited = false}) {
     return Stack(
       children: [
         Container(
@@ -995,6 +1023,30 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
           ),
         if (colorChip != null)
           PositionedDirectional(bottom: 2, end: 2, child: colorChip),
+        if (onStudio != null)
+          Positioned(
+            top: 2,
+            left: 2,
+            child: Tooltip(
+              message: context.tr(studioEdited
+                  ? 'تغيير الخلفية'
+                  : 'تحسين الصورة بالذكاء الاصطناعي'),
+              child: InkWell(
+                key: const Key('product-image-studio'),
+                onTap: onStudio,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                      color: studioEdited
+                          ? AppColors.emerald
+                          : const Color(0xFF6D28D9),
+                      shape: BoxShape.circle),
+                  child: const Icon(Icons.auto_awesome,
+                      color: Colors.white, size: 14),
+                ),
+              ),
+            ),
+          ),
         PositionedDirectional(
           bottom: 2,
           start: 2,
