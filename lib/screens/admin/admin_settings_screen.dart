@@ -97,6 +97,17 @@ const _sections = [
     intro:
         'الصق رابط كل حساب كما يظهر في المتصفح. تظهر أيقونته أسفل الموقع فوراً، والخانة الفارغة لا تظهر أيقونتها.',
   ),
+  _Section(
+    'الدفع بشام كاش',
+    [
+      _Field('sham_cash_wallet', 'رقم محفظة شام كاش', text: true),
+      _Field('sham_cash_holder',
+          'اسم صاحب المحفظة (يراه الزبون ليتأكد قبل التحويل)',
+          text: true),
+    ],
+    intro:
+        'يحوّل الزبون ثمن طلبه إلى هذه المحفظة ويكتب رقم العملية، ثم تؤكد الدفع من صفحة الطلب بعد أن تراه في محفظتك. اترك رقم المحفظة فارغاً لإخفاء خيار شام كاش من صفحة الشراء.',
+  ),
 ];
 
 final _textKeys = {
@@ -263,11 +274,14 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                             keyboardType: f.text
                                 ? (f.key == 'social_whatsapp'
                                     ? TextInputType.phone
-                                    : TextInputType.url)
+                                    : f.key.startsWith('sham_cash')
+                                        ? TextInputType.text
+                                        : TextInputType.url)
                                 : TextInputType.numberWithOptions(
                                     decimal: !f.integer),
-                            textDirection:
-                                f.text ? TextDirection.ltr : null,
+                            textDirection: f.text && f.key != 'sham_cash_holder'
+                                ? TextDirection.ltr
+                                : null,
                             decoration: InputDecoration(
                               labelText: context.tr(f.label),
                               helperText:

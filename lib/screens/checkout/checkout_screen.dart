@@ -56,6 +56,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   /// يظهر خيار البطاقة فقط عندما يكون الدفع الإلكتروني مفعّلاً في السيرفر
   bool _onlineEnabled = false;
+
+  /// يظهر خيار شام كاش متى كتب المدير رقم محفظة المنصة
+  bool _shamCashEnabled = false;
   bool _isLoading = false;
   bool _summaryLoading = false;
   bool _paymentInProgress = false;
@@ -214,7 +217,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _loadPaymentConfig() async {
     try {
       final config = await _paymentApi.config();
-      if (mounted) setState(() => _onlineEnabled = config.onlineEnabled);
+      if (mounted) {
+        setState(() {
+          _onlineEnabled = config.onlineEnabled;
+          _shamCashEnabled = config.shamCashEnabled;
+        });
+      }
     } catch (_) {
       // بدون اتصال: نُبقي الدفع عند الاستلام فقط
     }
@@ -330,8 +338,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
             if (fee != null)
-              AppText(
-                  fee == 0 ? 'مجاني' : '${formatSyp(fee)} $currency',
+              AppText(fee == 0 ? 'مجاني' : '${formatSyp(fee)} $currency',
                   style: const TextStyle(fontWeight: FontWeight.bold)),
           ]),
         ),
@@ -471,10 +478,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       context.read<CartProvider>().clear();
 
       if (_paymentMethod != 'card' || order.total <= 0) {
-        // الدفع عند الاستلام/المحفظة، أو طلب غطّاه رصيد الهدايا: لا نفتح أي صفحة بنك
+        // الدفع عند الاستلام/شام كاش، أو طلب غطّاه رصيد الهدايا: لا نفتح أي صفحة بنك
         await _showInfo(
             title: 'تم إنشاء الطلب',
-            message: 'تم استلام طلبك وسنؤكده قريباً.',
+            message: order.shamCash != null
+                ? 'حوّل المبلغ إلى محفظتنا في شام كاش، ثم اكتب رقم العملية في صفحة الطلب.'
+                : 'تم استلام طلبك وسنؤكده قريباً.',
             success: true);
         if (mounted) _goToOrder(order.id);
         return;
@@ -678,8 +687,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final total = summary == null ? null : summary.total - pointsDiscount;
     final currency = summary?.currency ?? cart.currency;
     // من الخادم (LoyaltyCheckout::summary) بعد النقاط المستبدلة
-    final willEarn =
-        loyalty == null || !loyalty.enabled ? 0 : loyalty.willEarn;
+    final willEarn = loyalty == null || !loyalty.enabled ? 0 : loyalty.willEarn;
 
     return Scaffold(
       appBar: AppBar(title: const AppText('إتمام الشراء')),
@@ -851,6 +859,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           title: AppText('بطاقة بنكية (دفع إلكتروني آمن)'),
                           subtitle: AppText(
                               'ادفع ببطاقة محفوظة أو أضف بطاقة في صفحة البنك',
+                              style: TextStyle(fontSize: 12)),
+                        ),
+                      if (_shamCashEnabled)
+                        const RadioListTile(
+                          key: ValueKey('checkout-sham-cash'),
+                          value: 'sham_cash',
+                          title: AppText('شام كاش (تحويل إلى محفظتنا)'),
+                          subtitle: AppText(
+                              'بعد تأكيد الطلب نعرض لك رقم محفظتنا والمبلغ. حوّل خلال ساعتين واكتب رقم العملية، ونبدأ التجهيز بعد تأكيد التحويل.',
                               style: TextStyle(fontSize: 12)),
                         ),
                     ],
@@ -1032,8 +1049,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             children: [
                               AppText(
                                   'خصم الكوبون${summary?.coupon?.sourceLabel != null ? ' (${summary!.coupon!.sourceLabel})' : ''}'),
-                              AppText(
-                                  '- ${formatSyp(discount)} $currency',
+                              AppText('- ${formatSyp(discount)} $currency',
                                   style: const TextStyle(
                                       color: Color(0xFF1F7A3A))),
                             ],
@@ -1065,8 +1081,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   key: ValueKey('checkout-shipping-loading'),
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2))
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
                             else if (shipping < summary.baseShippingFee)
                               Text.rich(TextSpan(children: [
                                 TextSpan(
@@ -1084,8 +1100,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                         fontWeight: FontWeight.bold)),
                               ]))
                             else
-                              AppText(
-                                  '${formatSyp(shipping)} $currency'),
+                              AppText('${formatSyp(shipping)} $currency'),
                           ],
                         ),
                         if (summary?.hasHeavyParcel == true)
@@ -1121,8 +1136,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   key: ValueKey('checkout-total-loading'),
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2))
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
                             else
                               AppText(
                                 '${formatSyp(total)} $currency',

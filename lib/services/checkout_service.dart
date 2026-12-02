@@ -269,6 +269,13 @@ class OrderService {
     return Order.fromJson(data['data'] ?? data);
   }
 
+  /// رقم عملية تحويل شام كاش، ليطابقه المدير ويؤكد الدفع
+  Future<Order> submitShamCashReference(int orderId, String reference) async {
+    final data = await _api
+        .post('/orders/$orderId/sham-cash', body: {'reference': reference});
+    return Order.fromJson(data['data'] ?? data);
+  }
+
   /// فاتورة الطلب PDF
   Future<Uint8List> invoice(int id) => _api.getBytes('/orders/$id/invoice');
 

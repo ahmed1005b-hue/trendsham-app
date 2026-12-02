@@ -10,9 +10,8 @@ double _toDouble(dynamic value, [double fallback = 0]) {
   return double.tryParse(value.toString()) ?? fallback;
 }
 
-List<String> _stringList(dynamic value) => value is List
-    ? value.map((e) => e.toString()).toList()
-    : const <String>[];
+List<String> _stringList(dynamic value) =>
+    value is List ? value.map((e) => e.toString()).toList() : const <String>[];
 
 bool _toBool(dynamic value, [bool fallback = false]) {
   if (value == null) return fallback;
@@ -290,8 +289,17 @@ class Order {
   final List<OrderItem> items;
   final String? paymentStatus;
 
-  /// طريقة الدفع التي اختارها العميل: cash_on_delivery | card | wallet
+  /// طريقة الدفع التي اختارها العميل: cash_on_delivery | card | sham_cash | wallet
   final String? paymentMethod;
+
+  /// اسم طريقة الدفع من الخادم بلغة المستخدم
+  final String? paymentMethodLabel;
+
+  /// طلب ينتظر تحويل شام كاش: رقم المحفظة والمبلغ ورقم العملية المكتوب
+  final ShamCashTransfer? shamCash;
+
+  /// للمدير: رقم عملية التحويل الذي كتبه الزبون (ليطابقه قبل تأكيد الدفع)
+  final String? payerReference;
   final List<Shipment> shipments;
   final DateTime? createdAt;
 
@@ -329,6 +337,9 @@ class Order {
     this.items = const [],
     this.paymentStatus,
     this.paymentMethod,
+    this.paymentMethodLabel,
+    this.shamCash,
+    this.payerReference,
     this.shipments = const [],
     this.createdAt,
     this.timeline = const [],
@@ -354,8 +365,8 @@ class Order {
   /// أُلغي طرد متجر هذا البند: يبقى في سجل الطلب لكنه خارج المبلغ (نفس الموقع).
   bool itemParcelCancelled(OrderItem item) =>
       item.vendorId != null &&
-      shipments.any((s) =>
-          s.sellerProfileId == item.vendorId && s.status == 'cancelled');
+      shipments.any(
+          (s) => s.sellerProfileId == item.vendorId && s.status == 'cancelled');
 
   /// خرجت بضاعة من الطلب: لا يُلغى بعدها (رفض استلام أو إرجاع). نفس قاعدة الخادم.
   bool get hasShipped =>
@@ -465,6 +476,12 @@ class Order {
           json['payment_status']?.toString() ?? payment?['status']?.toString(),
       paymentMethod:
           json['payment_method']?.toString() ?? payment?['method']?.toString(),
+      paymentMethodLabel: json['payment_method_label']?.toString(),
+      shamCash: json['sham_cash'] is Map
+          ? ShamCashTransfer.fromJson(
+              Map<String, dynamic>.from(json['sham_cash'] as Map))
+          : null,
+      payerReference: payment?['payer_reference']?.toString(),
       shipments: shipments,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString())
@@ -479,4 +496,34 @@ class Order {
       serverPaymentStatusLabel: json['payment_status_label']?.toString(),
     );
   }
+}
+
+/// تحويل شام كاش ينتظره الطلب: يحوّل الزبون المبلغ لمحفظة المنصة ويكتب رقم العملية.
+class ShamCashTransfer {
+  const ShamCashTransfer({
+    required this.wallet,
+    this.holder,
+    required this.amount,
+    this.reference,
+    required this.canSubmit,
+  });
+
+  final String wallet;
+  final String? holder;
+  final double amount;
+
+  /// رقم العملية الذي كتبه الزبون (null = لم يكتبه بعد)
+  final String? reference;
+  final bool canSubmit;
+
+  bool get referenceSent => reference != null && reference!.isNotEmpty;
+
+  factory ShamCashTransfer.fromJson(Map<String, dynamic> json) =>
+      ShamCashTransfer(
+        wallet: json['wallet']?.toString() ?? '',
+        holder: json['holder']?.toString(),
+        amount: (json['amount'] as num?)?.toDouble() ?? 0,
+        reference: json['reference']?.toString(),
+        canSubmit: json['can_submit'] == true,
+      );
 }

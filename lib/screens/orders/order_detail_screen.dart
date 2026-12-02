@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../config/theme.dart';
 import '../../models/order.dart';
 import '../../services/store_service.dart';
@@ -75,8 +76,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Future<void> _startPayment() async {
     if (_isPaying || _order == null) return;
     final choice = await chooseCardForPayment(context,
-        amountLabel: '${formatSyp(_order!.total)} ل.س',
-        api: _paymentApi);
+        amountLabel: '${formatSyp(_order!.total)} ل.س', api: _paymentApi);
     if (choice == null || !mounted) return;
     setState(() {
       _isPaying = true;
@@ -226,8 +226,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<void> _openReturnForm() async {
     await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => CreateReturnScreen(
-            orderId: widget.orderId, lines: _returnable)));
+        builder: (_) =>
+            CreateReturnScreen(orderId: widget.orderId, lines: _returnable)));
     if (mounted) _loadReturnable();
   }
 
@@ -295,7 +295,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (!mounted) return;
     setState(() => _isCancelling = true);
     try {
-      final order = await _orderService.cancelParcel(widget.orderId, parcel.id!);
+      final order =
+          await _orderService.cancelParcel(widget.orderId, parcel.id!);
       if (!mounted) return;
       setState(() => _order = order);
       if (!mounted) return;
@@ -343,7 +344,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               TextField(
                 controller: commentController,
                 enabled: !isSubmitting,
-                decoration: InputDecoration(hintText: context.tr('تعليق (اختياري)')),
+                decoration:
+                    InputDecoration(hintText: context.tr('تعليق (اختياري)')),
               ),
             ],
           ),
@@ -509,12 +511,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                           style: order.itemParcelCancelled(item)
                                               ? const TextStyle(
                                                   color: AppColors.muted,
-                                                  decoration:
-                                                      TextDecoration.lineThrough)
+                                                  decoration: TextDecoration
+                                                      .lineThrough)
                                               : null),
                                       if (order.itemParcelCancelled(item))
                                         const AppText('أُلغي طرده',
-                                            key: ValueKey('item-parcel-cancelled'),
+                                            key: ValueKey(
+                                                'item-parcel-cancelled'),
                                             style: TextStyle(
                                                 fontSize: 11,
                                                 color: AppColors.danger,
@@ -612,8 +615,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AppText(
-                        order.shipments.length > 1 ? 'طرود الطلب' : 'الشحن',
+                    AppText(order.shipments.length > 1 ? 'طرود الطلب' : 'الشحن',
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     if (order.shipments.length > 1)
                       AppText(
@@ -634,10 +636,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               AppText('الحالة: ${shipment.statusLabel}'),
                               if ((shipment.pickupAddress ?? '').isNotEmpty)
                                 Text(_pickupText(shipment),
-                                    key: ValueKey('parcel-pickup-${shipment.id}')),
+                                    key: ValueKey(
+                                        'parcel-pickup-${shipment.id}')),
                               if ((shipment.expectedLabel ?? '').isNotEmpty)
                                 Text(shipment.expectedLabel!,
-                                    key: ValueKey('parcel-expected-${shipment.id}'),
+                                    key: ValueKey(
+                                        'parcel-expected-${shipment.id}'),
                                     style: const TextStyle(
                                         color: AppColors.muted, fontSize: 12)),
                               if (order.shipments.length > 1)
@@ -655,7 +659,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     style: const TextStyle(
                                         color: AppColors.emerald)),
                               if (shipment.canBeCancelled &&
-                                  order.shipments.where((s) => s.isOpen).length > 1)
+                                  order.shipments
+                                          .where((s) => s.isOpen)
+                                          .length >
+                                      1)
                                 TextButton.icon(
                                   key: ValueKey('cancel-parcel-${shipment.id}'),
                                   onPressed: _isCancelling
@@ -668,9 +675,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                           TextStyle(color: AppColors.danger)),
                                 ),
                               if (shipment.shippingCompany != null)
-                                AppText('شركة الشحن: ${shipment.shippingCompany}'),
+                                AppText(
+                                    'شركة الشحن: ${shipment.shippingCompany}'),
                               if (shipment.trackingNumber != null)
-                                AppText('رقم التتبع: ${shipment.trackingNumber}'),
+                                AppText(
+                                    'رقم التتبع: ${shipment.trackingNumber}'),
                               if (_isWebLink(shipment.trackingUrl))
                                 TextButton.icon(
                                   key: ValueKey('track-parcel-${shipment.id}'),
@@ -703,8 +712,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 TextButton.icon(
                                   key: ValueKey('rate-store-${shipment.id}'),
                                   onPressed: () => _rateStore(order, shipment),
-                                  icon: const Icon(Icons.star_outline,
-                                      size: 16),
+                                  icon:
+                                      const Icon(Icons.star_outline, size: 16),
                                   label: const AppText('قيّم المتجر'),
                                 ),
                             ],
@@ -773,6 +782,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
             ),
           ),
+          if (order.shamCash != null) ...[
+            const SizedBox(height: 12),
+            ShamCashBox(
+              transfer: order.shamCash!,
+              onSubmit: (reference) async {
+                final updated = await _orderService.submitShamCashReference(
+                    order.id, reference);
+                if (mounted) setState(() => _order = updated);
+              },
+            ),
+          ],
           const SizedBox(height: 12),
           Card(
             child: Padding(
@@ -890,8 +910,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             AppText(label),
-            AppText(
-                '${value < 0 ? '- ' : ''}${formatSyp(value.abs())} ل.س',
+            AppText('${value < 0 ? '- ' : ''}${formatSyp(value.abs())} ل.س',
                 style: TextStyle(color: valueColor)),
           ],
         ),
@@ -957,6 +976,167 @@ class _StoreRatingDialogState extends State<StoreRatingDialog> {
           child: const AppText('إرسال التقييم'),
         ),
       ],
+    );
+  }
+}
+
+/// تحويل شام كاش: رقم محفظة المنصة والمبلغ، وخانة رقم العملية ليطابقه المدير ويؤكد الدفع.
+class ShamCashBox extends StatefulWidget {
+  const ShamCashBox(
+      {super.key, required this.transfer, required this.onSubmit});
+
+  final ShamCashTransfer transfer;
+  final Future<void> Function(String reference) onSubmit;
+
+  @override
+  State<ShamCashBox> createState() => _ShamCashBoxState();
+}
+
+class _ShamCashBoxState extends State<ShamCashBox> {
+  late final TextEditingController _reference =
+      TextEditingController(text: widget.transfer.reference ?? '');
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _reference.dispose();
+    super.dispose();
+  }
+
+  Future<void> _copy(String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: AppText('تم النسخ.')));
+  }
+
+  Future<void> _submit() async {
+    final reference = _reference.text.trim();
+    if (reference.isEmpty) {
+      setState(() => _error = 'اكتب رقم عملية التحويل.');
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await widget.onSubmit(reference);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: AppText(
+              'وصلنا رقم العملية. سنتأكد من التحويل ونبدأ تجهيز طلبك.')));
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'تعذّر إرسال رقم العملية.');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final transfer = widget.transfer;
+    return Card(
+      key: const ValueKey('order-sham-cash'),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: AppColors.gold)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(children: [
+              Icon(Icons.account_balance_wallet_outlined,
+                  color: AppColors.brandGreen),
+              SizedBox(width: 8),
+              AppText('ادفع بشام كاش',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+            ]),
+            const SizedBox(height: 8),
+            if (transfer.referenceSent)
+              Text(
+                  context
+                      .tr(
+                          'أرسلت رقم العملية :ref. نتأكد من وصول التحويل ثم نبدأ تجهيز طلبك.')
+                      .replaceAll(':ref', transfer.reference!),
+                  style: const TextStyle(fontSize: 13))
+            else
+              const AppText(
+                  'حوّل المبلغ إلى محفظتنا من تطبيق شام كاش، ثم اكتب رقم العملية هنا. إن لم يصلنا رقم العملية خلال ساعتين يُلغى الطلب.',
+                  style: TextStyle(fontSize: 13)),
+            const SizedBox(height: 10),
+            _row(context, 'المبلغ', '${formatSyp(transfer.amount)} ل.س',
+                copy: formatSyp(transfer.amount).replaceAll(',', '')),
+            _row(context, 'رقم المحفظة', transfer.wallet,
+                copy: transfer.wallet),
+            if ((transfer.holder ?? '').isNotEmpty)
+              _row(context, 'باسم', transfer.holder!),
+            if (transfer.canSubmit) ...[
+              const SizedBox(height: 8),
+              TextField(
+                key: const ValueKey('sham-cash-reference'),
+                controller: _reference,
+                textDirection: TextDirection.ltr,
+                maxLength: 64,
+                decoration: InputDecoration(
+                  labelText: context.tr('رقم العملية'),
+                  errorText: _error == null ? null : context.tr(_error!),
+                  counterText: '',
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('sham-cash-submit'),
+                  onPressed: _sending ? null : _submit,
+                  style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.brandGreen),
+                  child: _sending
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : AppText(
+                          transfer.referenceSent ? 'تعديل الرقم' : 'إرسال'),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, String label, String value,
+      {String? copy}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(children: [
+        SizedBox(
+            width: 100,
+            child: AppText(label,
+                style: const TextStyle(color: AppColors.muted, fontSize: 13))),
+        Expanded(
+            child: AppText(value,
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.start,
+                style: const TextStyle(fontWeight: FontWeight.bold))),
+        if (copy != null)
+          IconButton(
+            tooltip: context.tr('نسخ'),
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.copy_rounded, size: 18),
+            onPressed: () => _copy(copy),
+          ),
+      ]),
     );
   }
 }

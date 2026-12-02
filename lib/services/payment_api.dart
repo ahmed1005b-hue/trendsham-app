@@ -104,13 +104,19 @@ class PaymentApi {
 
 class PaymentConfig {
   const PaymentConfig(
-      {this.onlineEnabled = false, this.savedCardsEnabled = false});
+      {this.onlineEnabled = false,
+      this.savedCardsEnabled = false,
+      this.shamCashEnabled = false});
   final bool onlineEnabled;
   final bool savedCardsEnabled;
+
+  /// تحويل لمحفظة المنصة في شام كاش (يظهر متى كتب المدير رقم المحفظة)
+  final bool shamCashEnabled;
 
   factory PaymentConfig.fromJson(Map<String, dynamic> j) => PaymentConfig(
         onlineEnabled: j['online_enabled'] == true,
         savedCardsEnabled: j['saved_cards_enabled'] == true,
+        shamCashEnabled: j['sham_cash_enabled'] == true,
       );
 }
 

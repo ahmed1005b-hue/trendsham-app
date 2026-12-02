@@ -153,7 +153,8 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
   }
 
   Future<void> _markPaid(Order order) async {
-    final ref = TextEditingController();
+    // رقم عملية شام كاش الذي كتبه الزبون يُعبّأ ليُطابَق ويُحفظ مع الدفعة
+    final ref = TextEditingController(text: order.payerReference ?? '');
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -369,6 +370,39 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                 AppText(order.paymentStatusLabel),
               ],
             ),
+            if ((order.paymentMethodLabel ?? '').isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Row(children: [
+                const AppText('الطريقة:',
+                    style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                const SizedBox(width: 4),
+                Flexible(
+                    child: AppText(order.paymentMethodLabel!,
+                        style: const TextStyle(
+                            color: AppColors.muted, fontSize: 13))),
+              ]),
+            ],
+            if (order.paymentMethod == 'sham_cash' && !order.isPaid) ...[
+              const SizedBox(height: 8),
+              Container(
+                key: const ValueKey('admin-sham-cash-reference'),
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                    color: AppColors.gold.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8)),
+                child: (order.payerReference ?? '').isNotEmpty
+                    ? Text(
+                        context
+                            .tr(
+                                'رقم عملية شام كاش من الزبون: :ref. تأكد من وصول المبلغ إلى محفظة شام كاش قبل التأكيد، وإن لم يصل ألغِ الطلب.')
+                            .replaceAll(':ref', order.payerReference!),
+                        style: const TextStyle(fontSize: 13))
+                    : const AppText(
+                        'لم يكتب الزبون رقم عملية تحويل شام كاش بعد. يُلغى الطلب تلقائياً إن لم يكتبه خلال ساعتين من الطلب.',
+                        style: TextStyle(fontSize: 13)),
+              ),
+            ],
             if (canConfirm) ...[
               const SizedBox(height: 12),
               Wrap(
