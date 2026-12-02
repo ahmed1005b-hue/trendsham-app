@@ -1230,9 +1230,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: AppText(
-                              _selectedQuantity > 1
-                                  ? _formattedTotalPrice
-                                  : ' ل.س',
+                              _formattedTotalPrice,
+                              key: const ValueKey('product-total-price'),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w900,
