@@ -298,6 +298,9 @@ class Order {
   /// طلب ينتظر تحويل شام كاش: رقم المحفظة والمبلغ ورقم العملية المكتوب
   final ShamCashTransfer? shamCash;
 
+  /// طلب بطاقة لم يُدفع: آخر وقت للدفع قبل الإلغاء التلقائي
+  final DateTime? cardPaymentDeadline;
+
   /// للمدير: رقم عملية التحويل الذي كتبه الزبون (ليطابقه قبل تأكيد الدفع)
   final String? payerReference;
   final List<Shipment> shipments;
@@ -339,6 +342,7 @@ class Order {
     this.paymentMethod,
     this.paymentMethodLabel,
     this.shamCash,
+    this.cardPaymentDeadline,
     this.payerReference,
     this.shipments = const [],
     this.createdAt,
@@ -481,6 +485,9 @@ class Order {
           ? ShamCashTransfer.fromJson(
               Map<String, dynamic>.from(json['sham_cash'] as Map))
           : null,
+      cardPaymentDeadline:
+          DateTime.tryParse(json['card_payment_deadline']?.toString() ?? '')
+              ?.toLocal(),
       payerReference: payment?['payer_reference']?.toString(),
       shipments: shipments,
       createdAt: json['created_at'] != null

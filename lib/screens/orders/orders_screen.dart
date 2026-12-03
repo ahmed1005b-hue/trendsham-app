@@ -542,7 +542,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         Icon(statusIcon, color: statusColor, size: 14),
                         const SizedBox(width: 4),
                         AppText(
-                          order.statusLabel,
+                          order.cardPaymentDeadline != null
+                              ? 'بانتظار الدفع'
+                              : order.statusLabel,
                           style: TextStyle(
                             color: statusColor,
                             fontSize: 11,

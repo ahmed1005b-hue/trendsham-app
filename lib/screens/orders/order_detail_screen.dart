@@ -748,8 +748,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       Expanded(child: AppText(_payStatus ?? 'جارٍ المعالجة...'))
                     ]),
                   ],
+                  if (order.cardPaymentDeadline != null) ...[
+                    const SizedBox(height: 10),
+                    CardPaymentDueNote(deadline: order.cardPaymentDeadline!),
+                  ],
                   if (!_isPaying &&
                       order.awaitsOnlinePayment &&
+                      !(order.cardPaymentDeadline?.isBefore(DateTime.now()) ??
+                          false) &&
                       (order.paymentStatus == null ||
                           [
                             'none',
@@ -1137,6 +1143,61 @@ class _ShamCashBoxState extends State<ShamCashBox> {
             onPressed: () => _copy(copy),
           ),
       ]),
+    );
+  }
+}
+
+/// طلب بطاقة لم يُدفع: يشرح للزبون أن الطلب لا يصل للبائع قبل الدفع، ومتى يُلغى.
+class CardPaymentDueNote extends StatelessWidget {
+  final DateTime deadline;
+  final DateTime Function() now;
+
+  const CardPaymentDueNote(
+      {super.key, required this.deadline, this.now = DateTime.now});
+
+  @override
+  Widget build(BuildContext context) {
+    final left = deadline.difference(now());
+    final expired = left.isNegative || left.inSeconds == 0;
+    final minutes = (left.inSeconds / 60).ceil().clamp(1, 999);
+    return Container(
+      key: const Key('card-payment-due'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2994A).withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(expired ? Icons.hourglass_bottom : Icons.hourglass_top_rounded,
+              color: const Color(0xFFF2994A), size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: expired
+                ? const AppText(
+                    'انتهت مهلة دفع هذا الطلب، ورح ينلغي لحاله. بتقدر تطلب من جديد.',
+                    style: TextStyle(fontSize: 13))
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppText('هذا الطلب بانتظار الدفع.',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      Text(
+                          context
+                              .tr('ادفع خلال :minutes دقيقة، وإلا بينلغي الطلب لحاله.')
+                              .replaceAll(':minutes', '$minutes'),
+                          style: const TextStyle(fontSize: 13)),
+                      const AppText(
+                          'الطلب ما بيوصل للبائع إلا بعد ما يتأكد الدفع.',
+                          style:
+                              TextStyle(fontSize: 12, color: AppColors.muted)),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
