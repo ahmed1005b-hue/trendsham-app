@@ -18,6 +18,7 @@ import '../../widgets/saved_card_picker.dart';
 import '../../l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../utils/money.dart';
+import '../../widgets/delivery_proof_view.dart';
 
 /// رابط تتبع صالح للفتح خارج التطبيق (http/https فقط)
 bool _isWebLink(String? url) {
@@ -644,6 +645,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                         'parcel-expected-${shipment.id}'),
                                     style: const TextStyle(
                                         color: AppColors.muted, fontSize: 12)),
+                              if (shipment.deliveryCode != null)
+                                DeliveryCodeBox(code: shipment.deliveryCode!),
+                              if (shipment.deliveryProof != null)
+                                DeliveryProofView(
+                                    proof: shipment.deliveryProof!),
                               if (order.shipments.length > 1)
                                 ...order.items
                                     .where((i) =>

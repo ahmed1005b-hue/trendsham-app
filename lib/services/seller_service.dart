@@ -493,14 +493,28 @@ class SellerService {
     return data is Map ? data['message']?.toString() : null;
   }
 
+  /// [deliveryCode] أو [deliveryPhoto]: إثبات التسليم لطرد يوصله البائع بنفسه.
   Future<void> updateOrderStatus(int orderId, String status,
-      {String? trackingNumber, String? reason}) async {
-    await _api.put('/seller/orders/$orderId/status', body: {
+      {String? trackingNumber,
+      String? reason,
+      String? deliveryCode,
+      XFile? deliveryPhoto}) async {
+    final fields = <String, String>{
       'status': status,
       if (trackingNumber != null && trackingNumber.isNotEmpty)
         'tracking_number': trackingNumber,
       if (reason != null && reason.isNotEmpty) 'reason': reason,
-    });
+      if (deliveryCode != null && deliveryCode.isNotEmpty)
+        'delivery_code': deliveryCode,
+    };
+    if (deliveryPhoto != null) {
+      await _api.postMultipart('/seller/orders/$orderId/status',
+          fields: fields,
+          files: {'delivery_photo': deliveryPhoto},
+          method: 'PUT');
+      return;
+    }
+    await _api.put('/seller/orders/$orderId/status', body: fields);
   }
 
   // ===== الستوري =====

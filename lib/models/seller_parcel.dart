@@ -1,3 +1,5 @@
+import 'delivery_proof.dart';
+
 /// طرد البائع في طلب واحد: كيف يُوصَّل، وكم يحصّل من الزبون، وما الخطوة التالية.
 class SellerParcel {
   const SellerParcel({
@@ -18,6 +20,7 @@ class SellerParcel {
     this.nextStatusLabels = const {},
     this.canRecordRefusal = false,
     this.expectedLabel,
+    this.deliveryProof,
   });
 
   final String status;
@@ -52,6 +55,9 @@ class SellerParcel {
   final bool canRecordRefusal;
   final String? expectedLabel;
 
+  /// كيف ثبت تسليم الطرد (رمز الزبون / صورة / فريق المنصة)
+  final DeliveryProofInfo? deliveryProof;
+
   bool get isPickup => deliveryMode == 'pickup';
 
   factory SellerParcel.fromJson(Map<String, dynamic> json) => SellerParcel(
@@ -77,6 +83,7 @@ class SellerParcel {
             : const {},
         canRecordRefusal: json['can_record_refusal'] == true,
         expectedLabel: json['expected_label']?.toString(),
+        deliveryProof: DeliveryProofInfo.tryParse(json['delivery_proof']),
       );
 }
 

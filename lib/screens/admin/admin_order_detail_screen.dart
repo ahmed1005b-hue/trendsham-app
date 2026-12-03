@@ -8,6 +8,7 @@ import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
 import '../../widgets/order_tracker_timeline.dart';
 import '../../utils/money.dart';
+import '../../widgets/delivery_proof_view.dart';
 
 class AdminOrderDetailScreen extends StatefulWidget {
   final int orderId;
@@ -533,6 +534,11 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
                       _isUpdating ? null : () => _editShipment(order, shipment),
                 ),
               ),
+              if (shipment.deliveryProof != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: DeliveryProofView(proof: shipment.deliveryProof!),
+                ),
               if (shipment.canRecordRefusal)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

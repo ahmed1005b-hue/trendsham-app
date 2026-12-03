@@ -10,6 +10,7 @@ import '../../services/seller_service.dart';
 import '../../widgets/app_state_message.dart';
 import 'parcel_actions.dart';
 import '../../utils/money.dart';
+import '../../widgets/delivery_proof_view.dart';
 
 /// تفاصيل طلب للبائع (نفس صفحة الطلب في لوحة البائع بالموقع):
 /// طرده وطريقة توصيله، والمبلغ الذي يحصّله، وبيانات الزبون، ومنتجاته في الطلب.
@@ -61,7 +62,8 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: AppText(p.isPickup ? 'الزبون لم يحضر للاستلام' : 'الزبون رفض الاستلام'),
+        title: AppText(
+            p.isPickup ? 'الزبون لم يحضر للاستلام' : 'الزبون رفض الاستلام'),
         content: AppText(p.isPickup
             ? 'الزبون لم يحضر لاستلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، ويُمنع الزبون من الدفع عند الاستلام شهراً.'
             : 'الزبون رفض استلام طردك؟ سيُلغى الطرد وتعود كمياته للمخزون، وتُضاف أجرة التوصيل لمحفظتك ديناً على الزبون.'),
@@ -205,6 +207,8 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
                 child: AppText('الطلب مدفوع مسبقاً، لا تحصّل شيئاً من الزبون.',
                     style: TextStyle(color: AppColors.emerald)),
               ),
+            if (p.deliveryProof != null)
+              DeliveryProofView(proof: p.deliveryProof!),
             if ((p.expectedLabel ?? '').isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

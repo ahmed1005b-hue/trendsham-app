@@ -2267,5 +2267,18 @@
   "هذا الطلب بانتظار الدفع.": "This order is waiting for payment.",
   "ادفع خلال :minutes دقيقة، وإلا بينلغي الطلب لحاله.": "Pay within :minutes minutes, or the order will be cancelled automatically.",
   "الطلب ما بيوصل للبائع إلا بعد ما يتأكد الدفع.": "The seller only receives the order after the payment is confirmed.",
-  "انتهت مهلة دفع هذا الطلب، ورح ينلغي لحاله. بتقدر تطلب من جديد.": "The payment time for this order is over, and it will be cancelled automatically. You can order again."
+  "انتهت مهلة دفع هذا الطلب، ورح ينلغي لحاله. بتقدر تطلب من جديد.": "The payment time for this order is over, and it will be cancelled automatically. You can order again.",
+  "رمز الاستلام:": "Delivery code:",
+  "اعطِه لمن يسلّمك الطرد، وبس لما تستلمه بإيدك.": "Give it to whoever hands you the parcel, only once it is in your hands.",
+  "إثبات التسليم:": "Proof of delivery:",
+  "إثبات التسليم": "Proof of delivery",
+  "لإثبات التسليم: اكتب رمز الاستلام اللي مع الزبون، أو صوّر الطرد عند التسليم.": "To prove delivery: enter the customer's delivery code, or take a photo of the parcel at delivery.",
+  "رمز الاستلام من الزبون": "Customer's delivery code",
+  "أو صوّر الطرد عند التسليم": "Or take a photo of the parcel at delivery",
+  "تم تصوير الطرد": "Parcel photo taken",
+  "أعطى الزبون رمز الاستلام": "The customer gave the delivery code",
+  "صورة الطرد عند التسليم": "Photo of the parcel at delivery",
+  "سجّله فريق المنصة": "Recorded by the platform team",
+  "جرّبت الرمز كثير. صوّر الطرد عند التسليم بدلاً من الرمز.": "Too many code attempts. Take a photo of the parcel at delivery instead.",
+  "رمز الاستلام غير صحيح. اطلبه من الزبون من جديد، أو صوّر الطرد.": "The delivery code is wrong. Ask the customer again, or take a photo of the parcel."
 }

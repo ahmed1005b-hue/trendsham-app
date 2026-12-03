@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:trendsham/l10n/app_localizations.dart';
 import 'package:trendsham/models/order.dart';
 import 'package:trendsham/models/seller_parcel.dart';
@@ -42,7 +43,10 @@ class _FakeSellerService extends SellerService {
 
   @override
   Future<void> updateOrderStatus(int orderId, String status,
-      {String? trackingNumber, String? reason}) async {
+      {String? trackingNumber,
+      String? reason,
+      String? deliveryCode,
+      XFile? deliveryPhoto}) async {
     calls.add('status:$orderId:$status:${reason ?? ''}');
   }
 
@@ -146,6 +150,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('parcel-total')), findsOneWidget);
     expect(find.textContaining('110'), findsWidgets);
-    expect(find.byKey(const ValueKey('platform-delivers-note')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('platform-delivers-note')), findsOneWidget);
   });
 }

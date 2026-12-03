@@ -1,3 +1,5 @@
+import 'delivery_proof.dart';
+
 int? _toInt(dynamic value) {
   if (value == null) return null;
   if (value is num) return value.toInt();
@@ -152,6 +154,12 @@ class Shipment {
   /// موعد الوصول المتوقع (نص من الخادم بلغة الزبون) لطرد لم يُسلَّم بعد
   final String? expectedLabel;
 
+  /// رمز الاستلام: لصاحب الطلب وحده، يعطيه لمن يسلّمه الطرد
+  final String? deliveryCode;
+
+  /// كيف ثبت التسليم (للطرد المُسلَّم)
+  final DeliveryProofInfo? deliveryProof;
+
   Shipment({
     this.id,
     this.sellerProfileId,
@@ -173,6 +181,8 @@ class Shipment {
     this.deliveryMode = 'platform',
     this.pickupAddress,
     this.expectedLabel,
+    this.deliveryCode,
+    this.deliveryProof,
   });
 
   bool get isOpen => status != 'cancelled' && status != 'returned';
@@ -220,6 +230,8 @@ class Shipment {
       deliveryMode: json['delivery_mode']?.toString() ?? 'platform',
       pickupAddress: json['pickup_address']?.toString(),
       expectedLabel: json['expected_label']?.toString(),
+      deliveryCode: json['delivery_code']?.toString(),
+      deliveryProof: DeliveryProofInfo.tryParse(json['delivery_proof']),
       trackingNumber: json['tracking_number']?.toString(),
       shippingCompany: json['shipping_company']?.toString(),
       shippingCompanyId: _toInt(json['shipping_company_id']),

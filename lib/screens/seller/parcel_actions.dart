@@ -6,6 +6,7 @@ import '../../services/api_exception.dart';
 import '../../services/seller_service.dart';
 import '../../utils/file_share.dart';
 import '../../widgets/text_prompt_dialog.dart';
+import '../../widgets/delivery_proof_view.dart';
 
 /// خطوات طرد البائع المشتركة بين قائمة الطلبات وصفحة تفاصيل الطلب.
 
@@ -73,9 +74,19 @@ Future<bool> changeParcelStatus(BuildContext context, SellerService service,
     tracking = controller.text.trim();
     if (ok != true) return false;
   }
+  // تم التسليم (طرد يوصله البائع): رمز الاستلام من الزبون أو صورة الطرد
+  DeliveryProofInput? proof;
+  if (newStatus == 'delivered') {
+    if (!context.mounted) return false;
+    proof = await askDeliveryProof(context);
+    if (proof == null) return false;
+  }
   try {
     await service.updateOrderStatus(orderId, newStatus,
-        trackingNumber: tracking, reason: reason);
+        trackingNumber: tracking,
+        reason: reason,
+        deliveryCode: proof?.code,
+        deliveryPhoto: proof?.photo);
     if (context.mounted) _snack(context, 'تم تحديث حالة الطلب بنجاح');
     return true;
   } on ApiException catch (e) {
