@@ -12,6 +12,7 @@ import '../../widgets/app_state_message.dart';
 import '../../widgets/shimmer_loading.dart';
 import '../product/product_detail_screen.dart';
 import '../store/store_screen.dart';
+import 'image_search_screen.dart';
 import '../../utils/money.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -307,8 +308,8 @@ class _SearchScreenState extends State<SearchScreen> {
                 decoration: InputDecoration(
                   hintText: _t('ابحث عن منتج...'),
                   hintStyle: TextStyle(color: context.mutedText, fontSize: 14),
-                  prefixIcon: Icon(Icons.search,
-                      color: context.mutedText, size: 22),
+                  prefixIcon:
+                      Icon(Icons.search, color: context.mutedText, size: 22),
                   suffixIcon: _controller.text.isNotEmpty
                       ? IconButton(
                           tooltip: context.tr('مسح البحث'),
@@ -323,7 +324,17 @@ class _SearchScreenState extends State<SearchScreen> {
                             _focusNode.requestFocus();
                           },
                         )
-                      : null,
+                      : IconButton(
+                          key: const Key('image-search-button'),
+                          tooltip: context.tr('ابحث بالصورة'),
+                          icon: Icon(Icons.photo_camera_outlined,
+                              color: context.mutedText, size: 22),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => ImageSearchScreen(
+                                    productService: widget.productService)),
+                          ),
+                        ),
                   filled: true,
                   // ليلاً: سطح داكن داخل الشريط الأخضر؛ نهاراً: كريمي بحدّ واضح على الأبيض
                   fillColor: context.isDarkTheme
@@ -431,7 +442,8 @@ class _SearchScreenState extends State<SearchScreen> {
       margin: const EdgeInsets.only(bottom: 2),
       decoration: BoxDecoration(
         color: context.cardSurface,
-        border: Border(bottom: BorderSide(color: context.softBorder, width: 0.6)),
+        border:
+            Border(bottom: BorderSide(color: context.softBorder, width: 0.6)),
       ),
       child: ListView(
         scrollDirection: Axis.horizontal,
@@ -606,8 +618,8 @@ class _SearchScreenState extends State<SearchScreen> {
             runSpacing: 8,
             children: _trending.map((tag) {
               return ActionChip(
-                avatar: Icon(Icons.trending_up,
-                    size: 14, color: context.accent),
+                avatar:
+                    Icon(Icons.trending_up, size: 14, color: context.accent),
                 label: AppText(
                   tag,
                   style: const TextStyle(
@@ -703,8 +715,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   icon: Icon(Icons.filter_alt_off,
                       size: 16, color: context.accent),
                   label: AppText(_t('أمسح الفلاتر'),
-                      style: TextStyle(
-                          fontSize: 13, color: context.accent)),
+                      style: TextStyle(fontSize: 13, color: context.accent)),
                 ),
             ],
           ),
@@ -833,8 +844,8 @@ class _SearchScreenState extends State<SearchScreen> {
                     color: context.softTint(AppColors.gold),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(Icons.storefront,
-                      color: context.accent, size: 22),
+                  child:
+                      Icon(Icons.storefront, color: context.accent, size: 22),
                 ),
                 title: st.name ?? '',
                 onTap: () {
@@ -991,8 +1002,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     });
                   },
                   child: AppText(widget.t('إعادة تعيين'),
-                      style: TextStyle(
-                          fontSize: 13, color: context.accent)),
+                      style: TextStyle(fontSize: 13, color: context.accent)),
                 ),
               ],
             ),
@@ -1211,7 +1221,6 @@ class LoadingIndicator extends StatelessWidget {
   const LoadingIndicator({super.key});
   @override
   Widget build(BuildContext context) {
-    return Center(
-        child: CircularProgressIndicator(color: context.accent));
+    return Center(child: CircularProgressIndicator(color: context.accent));
   }
 }

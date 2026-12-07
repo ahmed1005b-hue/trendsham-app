@@ -2280,5 +2280,13 @@
   "صورة الطرد عند التسليم": "Photo of the parcel at delivery",
   "سجّله فريق المنصة": "Recorded by the platform team",
   "جرّبت الرمز كثير. صوّر الطرد عند التسليم بدلاً من الرمز.": "Too many code attempts. Take a photo of the parcel at delivery instead.",
-  "رمز الاستلام غير صحيح. اطلبه من الزبون من جديد، أو صوّر الطرد.": "The delivery code is wrong. Ask the customer again, or take a photo of the parcel."
+  "رمز الاستلام غير صحيح. اطلبه من الزبون من جديد، أو صوّر الطرد.": "The delivery code is wrong. Ask the customer again, or take a photo of the parcel.",
+  "ابحث بالصورة": "Search by photo",
+  "صوّر قطعة شفتها عند حدا، أو اختار صورة من جهازك، وبنطلعلك المنتجات اللي بتشبهها.": "Take a photo of something you saw, or pick one from your device, and we will show you products that look like it.",
+  "صوّر": "Take a photo",
+  "من المعرض": "From gallery",
+  "صورتك ما بتنحفظ، بنستعملها للبحث بس.": "Your photo is not saved; we only use it for the search.",
+  "عم ندوّر على منتجات بتشبه صورتك...": "Looking for products like your photo...",
+  "صوّر القطعة ونلاقيلك اللي بيشبهها": "Snap the item and we'll find what looks like it",
+  "ما لقينا منتجات بتشبه صورتك. جرّب صورة أوضح للقطعة لحالها، أو ابحث بالكلمات.": "We couldn't find products like your photo. Try a clearer photo of the item on its own, or search with words."
 }

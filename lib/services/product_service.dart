@@ -1,3 +1,4 @@
+import 'package:image_picker/image_picker.dart';
 import '../models/category.dart' as model;
 import '../models/product.dart';
 import '../models/coupon_story.dart';
@@ -42,6 +43,13 @@ class ProductService {
       newArrivals: parse(data['new_arrivals']),
       deals: parse(data['deals'])
     );
+  }
+
+  /// البحث بالصورة: المنتجات التي تشبه صورة الزبون، الأشبه أولاً.
+  Future<List<Product>> searchByImage(XFile photo) async {
+    final data = await _api.postMultipart('/search/image',
+        fields: const {}, files: {'image': photo});
+    return (data['data'] as List).map((p) => Product.fromJson(p)).toList();
   }
 
   /// منتجات بأرقامها وبنفس الترتيب («شاهدته مؤخراً»). المخفي منها لا يعود.
