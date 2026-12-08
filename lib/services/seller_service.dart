@@ -195,6 +195,17 @@ class SellerService {
     return (data['data'] as List).map((c) => Category.fromJson(c)).toList();
   }
 
+  /// يضيف منتجات كثيرة من ملف Excel أو CSV، ويُرجع رسالة الخادم (كم منتج انضاف).
+  /// أخطاء الصفوف تصل كـ ApiException وفيها errors['rows'].
+  Future<String> importProducts(XFile file, {required bool publish}) async {
+    final data = await _api.postMultipart(
+      '/seller/products/import',
+      fields: {'status': publish ? 'active' : 'draft'},
+      files: {'file': file},
+    );
+    return data is Map ? (data['message'] ?? '').toString() : '';
+  }
+
   Future<void> createProduct({
     required Map<String, String> fields,
     List<XFile>? images,

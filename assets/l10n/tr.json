@@ -2288,5 +2288,22 @@
   "صورتك ما بتنحفظ، بنستعملها للبحث بس.": "Fotoğrafın kaydedilmez; yalnızca arama için kullanılır.",
   "عم ندوّر على منتجات بتشبه صورتك...": "Fotoğrafına benzeyen ürünler aranıyor...",
   "صوّر القطعة ونلاقيلك اللي بيشبهها": "Ürünün fotoğrafını çek, benzerlerini bulalım",
-  "ما لقينا منتجات بتشبه صورتك. جرّب صورة أوضح للقطعة لحالها، أو ابحث بالكلمات.": "Fotoğrafına benzeyen ürün bulamadık. Ürünün tek başına daha net bir fotoğrafını dene ya da kelimeyle ara."
+  "ما لقينا منتجات بتشبه صورتك. جرّب صورة أوضح للقطعة لحالها، أو ابحث بالكلمات.": "Fotoğrafına benzeyen ürün bulamadık. Ürünün tek başına daha net bir fotoğrafını dene ya da kelimeyle ara.",
+  "إضافة منتجات من Excel": "Excel'den ürün ekle",
+  "نزّل القالب": "Şablonu indir",
+  "ملف Excel جاهز فيه الأعمدة الصحيحة، وورقة فيها كل الأقسام، وورقة فيها مثال. عبّي منتجاتك بورقة «المنتجات»، كل منتج بسطر.": "Doğru sütunları, tüm kategorilerin listesini ve bir örnek sayfasını içeren hazır bir Excel dosyası. Ürünlerinizi \"Ürünler\" sayfasına, her satıra bir ürün olacak şekilde girin.",
+  "تنزيل القالب": "Şablonu indir",
+  "ارفع الملف": "Dosyayı yükle",
+  "ملف المنتجات (xlsx أو CSV)": "Ürün dosyası (xlsx veya CSV)",
+  "اختيار الملف": "Dosya seç",
+  "ابعتها لموافقة الإدارة فوراً": "Hemen yönetici onayına gönder",
+  "إذا ما فعّلتها، بتنضاف كمسودة لحتى تضيف الصور.": "Kapalıysa, fotoğraf ekleyene kadar taslak olarak eklenir.",
+  "أضف المنتجات": "Ürünleri ekle",
+  "ملاحظات": "Notlar",
+  "• الأعمدة اللي عليها نجمة (*) لازم تتعبّى: اسم المنتج، القسم، السعر، الكمية.": "• Yıldızlı (*) sütunlar zorunludur: ürün adı, kategori, fiyat, adet.",
+  "• اكتب القسم متل ما هو بورقة «الأقسام». إذا في قسمين بنفس الاسم، اكتب «القسم الرئيسي / الفرعي».": "• Kategoriyi \"Kategoriler\" sayfasındaki gibi yazın. Aynı adlı iki kategori varsa \"Ana kategori / Alt kategori\" yazın.",
+  "• إذا في غلط بأي سطر، ما منضيف ولا منتج، ومنقلّك رقم السطر لتصلّحه.": "• Herhangi bir satırda hata varsa hiçbir ürün eklenmez ve düzeltmeniz için satır numarasını söyleriz.",
+  "• الصور بتنضاف بعدين لكل منتج من «تعديل».": "• Fotoğraflar daha sonra her ürün için \"Düzenle\"den eklenir.",
+  "ما أضفنا ولا منتج، لأن في أخطاء بالملف. صلّحها وارفع الملف مرة تانية:": "Dosyada hatalar olduğu için hiçbir ürün eklenmedi. Düzeltip dosyayı yeniden yükleyin:",
+  "تعذّر رفع الملف، حاول مرة أخرى.": "Dosya yüklenemedi, lütfen tekrar deneyin."
 }

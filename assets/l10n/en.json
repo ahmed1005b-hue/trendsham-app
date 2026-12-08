@@ -2288,5 +2288,22 @@
   "صورتك ما بتنحفظ، بنستعملها للبحث بس.": "Your photo is not saved; we only use it for the search.",
   "عم ندوّر على منتجات بتشبه صورتك...": "Looking for products like your photo...",
   "صوّر القطعة ونلاقيلك اللي بيشبهها": "Snap the item and we'll find what looks like it",
-  "ما لقينا منتجات بتشبه صورتك. جرّب صورة أوضح للقطعة لحالها، أو ابحث بالكلمات.": "We couldn't find products like your photo. Try a clearer photo of the item on its own, or search with words."
+  "ما لقينا منتجات بتشبه صورتك. جرّب صورة أوضح للقطعة لحالها، أو ابحث بالكلمات.": "We couldn't find products like your photo. Try a clearer photo of the item on its own, or search with words.",
+  "إضافة منتجات من Excel": "Add products from Excel",
+  "نزّل القالب": "Download the template",
+  "ملف Excel جاهز فيه الأعمدة الصحيحة، وورقة فيها كل الأقسام، وورقة فيها مثال. عبّي منتجاتك بورقة «المنتجات»، كل منتج بسطر.": "A ready Excel file with the right columns, a sheet listing every category, and a sheet with an example. Fill in your products on the \"Products\" sheet, one product per row.",
+  "تنزيل القالب": "Download template",
+  "ارفع الملف": "Upload the file",
+  "ملف المنتجات (xlsx أو CSV)": "Products file (xlsx or CSV)",
+  "اختيار الملف": "Choose file",
+  "ابعتها لموافقة الإدارة فوراً": "Send them for admin approval right away",
+  "إذا ما فعّلتها، بتنضاف كمسودة لحتى تضيف الصور.": "If off, they are added as drafts until you add photos.",
+  "أضف المنتجات": "Add the products",
+  "ملاحظات": "Notes",
+  "• الأعمدة اللي عليها نجمة (*) لازم تتعبّى: اسم المنتج، القسم، السعر، الكمية.": "• Columns marked with a star (*) are required: product name, category, price, quantity.",
+  "• اكتب القسم متل ما هو بورقة «الأقسام». إذا في قسمين بنفس الاسم، اكتب «القسم الرئيسي / الفرعي».": "• Write the category exactly as on the \"Categories\" sheet. If two categories share a name, write \"Main category / Subcategory\".",
+  "• إذا في غلط بأي سطر، ما منضيف ولا منتج، ومنقلّك رقم السطر لتصلّحه.": "• If any row has a mistake, no product is added, and we tell you the row number so you can fix it.",
+  "• الصور بتنضاف بعدين لكل منتج من «تعديل».": "• Photos are added afterwards for each product from \"Edit\".",
+  "ما أضفنا ولا منتج، لأن في أخطاء بالملف. صلّحها وارفع الملف مرة تانية:": "No products were added because the file has mistakes. Fix them and upload the file again:",
+  "تعذّر رفع الملف، حاول مرة أخرى.": "Couldn't upload the file, please try again."
 }

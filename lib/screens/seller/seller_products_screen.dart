@@ -8,6 +8,7 @@ import '../../services/api_exception.dart';
 import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
 import 'seller_product_form_screen.dart';
+import 'seller_product_import_screen.dart';
 
 class SellerProductsScreen extends StatefulWidget {
   const SellerProductsScreen({super.key});
@@ -82,6 +83,21 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
       appBar: AppBar(
         title: const AppText('منتجاتي'),
         actions: [
+          IconButton(
+            key: const Key('products-import'),
+            tooltip: context.tr('إضافة منتجات من Excel'),
+            icon: const Icon(Icons.upload_file_outlined),
+            onPressed: () async {
+              final message = await Navigator.of(context).push<String>(
+                MaterialPageRoute(
+                    builder: (_) => const SellerProductImportScreen()),
+              );
+              if (message == null || !context.mounted) return;
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: AppText(message)));
+              _load();
+            },
+          ),
           IconButton(
             tooltip: context.tr('إضافة منتج'),
             icon: const Icon(Icons.add),
