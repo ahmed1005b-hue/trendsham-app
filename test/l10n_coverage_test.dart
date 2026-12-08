@@ -33,6 +33,7 @@ const translatedPaths = <String>[
   'lib/screens/seller',
   'lib/screens/employee',
   'lib/screens/admin',
+  'lib/screens/staff',
   'lib/screens/splash_screen.dart',
   'lib/widgets',
   'lib/main.dart',

@@ -5,6 +5,7 @@ import '../../services/admin_operations_service.dart';
 import '../../services/api_exception.dart';
 import '../../widgets/app_state_message.dart';
 import 'staff_store_support_screen.dart';
+import '../staff/staff_replies_screen.dart';
 
 /// محادثات الدعم بين الإدارة والبائعين.
 class AdminSupportScreen extends StatefulWidget {
@@ -343,6 +344,9 @@ class _AdminSupportDetailScreenState extends State<AdminSupportDetailScreen> {
                           padding: const EdgeInsets.all(8),
                           child: Row(
                             children: [
+                              StaffReplyButton(
+                                  controller: _controller,
+                                  supportId: widget.conversationId),
                               Expanded(
                                 child: TextField(
                                   controller: _controller,

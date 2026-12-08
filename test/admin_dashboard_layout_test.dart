@@ -7,6 +7,7 @@ import 'package:trendsham/screens/admin/admin_dashboard_tab.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trendsham/services/admin_service.dart';
+import 'package:trendsham/services/staff_service.dart';
 import 'package:trendsham/theme/theme_switcher.dart';
 
 class _FakeAdminService extends AdminService {
@@ -23,13 +24,18 @@ class _FakeAdminService extends AdminService {
       };
 }
 
+class _FakeStaff extends StaffService {
+  @override
+  Future<StaffWork> work() async => const StaffWork(tasks: [], notes: []);
+}
+
 void main() {
   for (final width in [320.0, 360.0, 412.0]) {
     for (final dark in [false, true]) {
       testWidgets(
           'quick access tiles fit at ${width.toInt()}px (${dark ? 'dark' : 'light'})',
           (tester) async {
-        tester.view.physicalSize = Size(width, 800);
+        tester.view.physicalSize = Size(width, 1400);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -48,7 +54,8 @@ void main() {
                 GlobalWidgetsLocalizations.delegate,
                 GlobalCupertinoLocalizations.delegate,
               ],
-              home: AdminDashboardTab(service: _FakeAdminService()),
+              home: AdminDashboardTab(
+                  service: _FakeAdminService(), staffService: _FakeStaff()),
             )));
         await tester.pumpAndSettle();
 
@@ -81,7 +88,8 @@ void main() {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home: AdminDashboardTab(service: _FakeAdminService()),
+          home: AdminDashboardTab(
+              service: _FakeAdminService(), staffService: _FakeStaff()),
         ),
       ),
     ));

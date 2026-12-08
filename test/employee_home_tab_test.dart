@@ -9,6 +9,7 @@ import 'package:trendsham/screens/employee/employee_home_tab.dart';
 import 'package:trendsham/services/admin_operations_service.dart';
 import 'package:trendsham/services/admin_review_service.dart';
 import 'package:trendsham/services/admin_service.dart';
+import 'package:trendsham/services/staff_service.dart';
 import 'package:trendsham/services/admin_tools_service.dart';
 import 'package:trendsham/theme/theme_switcher.dart';
 
@@ -44,7 +45,8 @@ Future<void> _pump(WidgetTester tester, {double width = 412}) async {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: EmployeeHomeTab(service: _FakeAdminService()),
+      home: EmployeeHomeTab(
+          service: _FakeAdminService(), staffService: _FakeStaff()),
     ),
   ));
   await tester.pumpAndSettle();
@@ -52,6 +54,11 @@ Future<void> _pump(WidgetTester tester, {double width = 412}) async {
 
 String _count(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(ValueKey('employee-count-$key'))).data!;
+
+class _FakeStaff extends StaffService {
+  @override
+  Future<StaffWork> work() async => const StaffWork(tasks: [], notes: []);
+}
 
 void main() {
   testWidgets('employee home shows today\'s work counts like the website',

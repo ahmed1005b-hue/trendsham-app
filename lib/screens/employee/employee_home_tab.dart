@@ -12,13 +12,18 @@ import '../admin/admin_returns_screen.dart';
 import '../admin/admin_support_screen.dart';
 import '../../services/admin_operations_service.dart';
 import '../../services/admin_review_service.dart';
+import '../../services/staff_service.dart';
+import '../staff/staff_tools_card.dart';
 
 /// الصفحة الرئيسية للموظف: شغل اليوم بالأرقام، وكل بطاقة تفتح قائمتها (مثل الموقع).
 class EmployeeHomeTab extends StatefulWidget {
-  const EmployeeHomeTab({super.key, this.service});
+  const EmployeeHomeTab({super.key, this.service, this.staffService});
 
   /// للاختبار: خدمة بديلة بلا شبكة
   final AdminService? service;
+
+  /// للاختبار: خدمة أدوات الفريق بلا شبكة
+  final StaffService? staffService;
 
   @override
   State<EmployeeHomeTab> createState() => _EmployeeHomeTabState();
@@ -128,6 +133,7 @@ class _EmployeeHomeTabState extends State<EmployeeHomeTab> {
         const AppText('شغل اليوم: ما ينتظر تصرّفك الآن.',
             style: TextStyle(color: AppColors.muted)),
         const SizedBox(height: 12),
+        StaffToolsCard(service: widget.staffService, employeeMode: true),
         // الخادم يرسل أرقام أقسام الموظف فقط
         for (final tile in tiles.where((t) => counts.containsKey(t.key)))
           _buildTile(tile, counts[tile.key]!),

@@ -7,6 +7,7 @@ import '../../services/admin_tools_service.dart';
 import '../../services/api_exception.dart';
 import '../../utils/paged_list.dart';
 import '../../widgets/app_state_message.dart';
+import '../staff/staff_replies_screen.dart';
 
 /// المساعد الذكي للمدير (نفس صفحات الموقع): محادثات حوّلها العملاء لموظف،
 /// والأسئلة الشائعة التي يجيب منها المساعد.
@@ -129,33 +130,34 @@ class _ChatsTabState extends State<_ChatsTab> {
                         onRefresh: _load,
                         color: AppColors.primary,
                         child: NotificationListener<ScrollNotification>(
-                         onNotification: _paged.onScroll,
-                         child: ListView(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-                          children: [
-                            for (final c in items)
-                              Card(
-                                key: ValueKey('chat-${c.id}'),
-                                child: ListTile(
-                                  onTap: () => _open(c),
-                                  leading: const Icon(Icons.support_agent),
-                                  title: AppText(c.customer,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold)),
-                                  subtitle: Text(c.lastMessage ?? '',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis),
-                                  trailing: c.escalatedAt == null
-                                      ? null
-                                      : Text(
-                                          DateFormat('MM-dd HH:mm')
-                                              .format(c.escalatedAt!.toLocal()),
-                                          style: const TextStyle(fontSize: 11)),
+                          onNotification: _paged.onScroll,
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                            children: [
+                              for (final c in items)
+                                Card(
+                                  key: ValueKey('chat-${c.id}'),
+                                  child: ListTile(
+                                    onTap: () => _open(c),
+                                    leading: const Icon(Icons.support_agent),
+                                    title: AppText(c.customer,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold)),
+                                    subtitle: Text(c.lastMessage ?? '',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis),
+                                    trailing: c.escalatedAt == null
+                                        ? null
+                                        : Text(
+                                            DateFormat('MM-dd HH:mm').format(
+                                                c.escalatedAt!.toLocal()),
+                                            style:
+                                                const TextStyle(fontSize: 11)),
+                                  ),
                                 ),
-                              ),
-                            PagedListFooter(list: _paged),
-                          ],
-                         ),
+                              PagedListFooter(list: _paged),
+                            ],
+                          ),
                         ),
                       ),
       ),
@@ -302,6 +304,8 @@ class _AdminChatScreenState extends State<AdminChatScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(8),
                         child: Row(children: [
+                          StaffReplyButton(
+                              controller: _reply, chatId: widget.chatId),
                           Expanded(
                             child: TextField(
                               key: const ValueKey('chat-reply'),

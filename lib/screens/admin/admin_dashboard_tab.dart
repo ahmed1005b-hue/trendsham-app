@@ -30,11 +30,16 @@ import 'admin_loyalty_screen.dart';
 import 'admin_returns_screen.dart';
 import 'admin_seller_coupons_screen.dart';
 import '../../utils/money.dart';
+import '../../services/staff_service.dart';
+import '../staff/staff_tools_card.dart';
 
 class AdminDashboardTab extends StatefulWidget {
-  const AdminDashboardTab({super.key, this.service});
+  const AdminDashboardTab({super.key, this.service, this.staffService});
 
   final AdminService? service;
+
+  /// للاختبار: خدمة أدوات الفريق بلا شبكة
+  final StaffService? staffService;
 
   @override
   State<AdminDashboardTab> createState() => _AdminDashboardTabState();
@@ -253,6 +258,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        StaffToolsCard(service: widget.staffService),
         for (final (title, icon, tiles) in groups) ...[
           Padding(
             padding: const EdgeInsetsDirectional.only(bottom: 8, top: 4),
