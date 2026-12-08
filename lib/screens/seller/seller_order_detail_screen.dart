@@ -322,6 +322,16 @@ class _SellerOrderDetailScreenState extends State<SellerOrderDetailScreen> {
               icon: const Icon(Icons.print_outlined),
               label: const AppText('طباعة ملصق الشحنة'),
             ),
+          if (p.canPrintLabel) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('detail-thank-you-card'),
+              onPressed: () => printThankYouCard(
+                  context, _service, widget.orderId, _order?.orderNumber),
+              icon: const Icon(Icons.favorite_border),
+              label: const AppText('بطاقة شكر'),
+            ),
+          ],
           const SizedBox(height: 8),
           if ((p.platformDeliversNote ?? '').isNotEmpty)
             Padding(

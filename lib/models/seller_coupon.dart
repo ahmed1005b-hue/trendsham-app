@@ -65,7 +65,9 @@ class SellerCoupon {
   final List<int> productIds;
 
   bool get canToggle => status == 'active' || status == 'paused';
-  bool get canEdit => status != 'suspended' && status != 'rejected';
+  /// كوبون انبعت لزبائن محددين (المهتمين، بطاقة الشكر) ما بيتعدّل — نفس الموقع.
+  bool get canEdit =>
+      audience != 'specific' && status != 'suspended' && status != 'rejected';
   bool get canDelete => !isLocked;
 
   static int? _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v');

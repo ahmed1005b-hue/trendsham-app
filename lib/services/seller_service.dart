@@ -504,6 +504,32 @@ class SellerService {
   Future<Uint8List> parcelLabel(int orderId) =>
       _api.getBytes('/seller/orders/$orderId/label');
 
+  /// كوبون بطاقة الشكر لزبون الطلب (0 = بلا خصم). يعيد true إن وصله كوبون جديد.
+  Future<bool> sendThankYouCoupon(int orderId, int percent) async {
+    final data = await _api.post('/seller/orders/$orderId/thank-you-card',
+        body: {'percent': percent});
+    return data is Map && data['coupon_sent'] == true;
+  }
+
+  /// بطاقة الشكر PDF للطرد (نفس بطاقة الموقع)
+  Future<Uint8List> thankYouCard(int orderId) =>
+      _api.getBytes('/seller/orders/$orderId/thank-you-card');
+
+  /// «فرص البيع»: البحث، البضاعة اللي رح تخلص، والمهتمين بالمنتجات.
+  Future<Map<String, dynamic>> insights() async {
+    final data = await _api.get('/seller/insights');
+    return data is Map ? Map<String, dynamic>.from(data) : {};
+  }
+
+  /// خصم للمهتمين بمنتج. يعيد رسالة الخادم.
+  Future<String> sendInterestedDiscount(int productId,
+      {required int percent, required int days}) async {
+    final data = await _api.post(
+        '/seller/insights/products/$productId/discount',
+        body: {'percent': percent, 'days': days});
+    return data is Map ? (data['message'] ?? '').toString() : '';
+  }
+
   /// الزبون رفض استلام طرد وصّله المتجر بنفسه، أو لم يحضر لاستلامه من المحل.
   /// يعيد رسالة الخادم.
   Future<String?> recordRefusal(int orderId) async {

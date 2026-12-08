@@ -27,6 +27,7 @@ import 'seller_returns_screen.dart';
 import 'seller_application_screen.dart';
 import 'seller_shipping_settings_screen.dart';
 import 'seller_analytics_screen.dart';
+import 'seller_insights_screen.dart';
 import '../messages/buyer_seller_messages_screen.dart';
 import '../../utils/money.dart';
 
@@ -84,8 +85,8 @@ class _SellerDashboardTabState extends State<SellerDashboardTab> {
 
   /// نفس صفحة التحقق في الموقع: الوجهان ونوع الوثيقة ورقمها، لا الوجه الأمامي وحده.
   Future<void> _submitIdentityDocument() async {
-    final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(
-        builder: (_) => const SellerApplicationScreen()));
+    final sent = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => const SellerApplicationScreen()));
     if (sent == true && mounted) await _load();
   }
 
@@ -377,6 +378,15 @@ class _SellerDashboardTabState extends State<SellerDashboardTab> {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                     builder: (_) => const SellerAnalyticsScreen()),
+              ),
+            ),
+            _quickTile(
+              context,
+              icon: Icons.lightbulb_outline,
+              title: 'فرص البيع',
+              subtitle: 'شو مطلوب ومين مهتم',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SellerInsightsScreen()),
               ),
             ),
             _quickTile(

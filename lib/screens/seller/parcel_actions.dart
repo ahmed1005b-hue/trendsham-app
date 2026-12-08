@@ -34,6 +34,65 @@ Future<void> printParcelLabel(BuildContext context, SellerService service,
   }
 }
 
+/// نسب خصم بطاقة الشكر (0 = بلا خصم) — نفس الموقع.
+const thankYouPercents = [0, 5, 10, 15, 20];
+
+/// بطاقة شكر للطرد: يختار البائع خصم للطلب الجاي (أو بلا خصم)،
+/// فيصل الكوبون لمحفظة الزبون، ثم تفتح البطاقة PDF للطباعة.
+Future<void> printThankYouCard(BuildContext context, SellerService service,
+    int orderId, String? orderNumber) async {
+  var percent = 10;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setInner) => AlertDialog(
+        title: const AppText('بطاقة شكر'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const AppText('خصم للطلب الجاي'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final p in thankYouPercents)
+                  ChoiceChip(
+                    key: ValueKey('thank-you-percent-$p'),
+                    label: p == 0 ? const AppText('بلا خصم') : Text('$p%'),
+                    selected: percent == p,
+                    onSelected: (_) => setInner(() => percent = p),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const AppText('إلغاء')),
+          FilledButton(
+              key: const ValueKey('thank-you-print'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const AppText('اطبع البطاقة')),
+        ],
+      ),
+    ),
+  );
+  if (ok != true) return;
+
+  try {
+    await service.sendThankYouCoupon(orderId, percent);
+    final bytes = await service.thankYouCard(orderId);
+    await openPdfBytes(bytes, 'thank-you-${orderNumber ?? orderId}.pdf');
+  } on ApiException catch (e) {
+    if (context.mounted) _snack(context, e.message);
+  } catch (_) {
+    if (context.mounted) _snack(context, 'تعذّر تحميل بطاقة الشكر.');
+  }
+}
+
 /// ينقل طرد البائع إلى حالة جديدة: تأكيد قبل الإلغاء، ورقم تتبع اختياري عند الشحن.
 /// يعيد true إذا تغيّرت الحالة.
 Future<bool> changeParcelStatus(BuildContext context, SellerService service,
