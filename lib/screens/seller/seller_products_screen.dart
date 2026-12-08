@@ -67,8 +67,8 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
 
     try {
       await _service.deleteProduct(product.id);
-      _paged.replaceItems(
-          _paged.items.where((p) => p.id != product.id).toList());
+      _paged
+          .replaceItems(_paged.items.where((p) => p.id != product.id).toList());
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -132,68 +132,75 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     return NotificationListener<ScrollNotification>(
       onNotification: _paged.onScroll,
       child: ListView.separated(
-      padding: const EdgeInsets.all(12),
-      itemCount: _products!.length + 1,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        if (index == _products!.length) return PagedListFooter(list: _paged);
-        final product = _products![index];
-        return Card(
-          child: ListTile(
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                width: 48,
-                height: 48,
-                color: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerHighest
-                    .withValues(alpha: 0.4),
-                child: product.primaryImage != null
-                    ? CachedNetworkImage(
-                        imageUrl: product.primaryImage!.url,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.center,
-                      )
-                    : Container(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest,
-                        child:
-                            const Icon(Icons.inventory_2_outlined, size: 20)),
+        padding: const EdgeInsets.all(12),
+        itemCount: _products!.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (context, index) {
+          if (index == _products!.length) return PagedListFooter(list: _paged);
+          final product = _products![index];
+          return Card(
+            child: ListTile(
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHighest
+                      .withValues(alpha: 0.4),
+                  child: product.primaryImage != null
+                      ? CachedNetworkImage(
+                          imageUrl: product.primaryImage!.url,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.center,
+                        )
+                      : Container(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          child:
+                              const Icon(Icons.inventory_2_outlined, size: 20)),
+                ),
+              ),
+              title: AppText(product.name,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(
+                      '${product.formattedPrice} • مخزون: ${product.stockQuantity}'),
+                  if (product.usdPrice != null)
+                    Text(
+                      '\$${product.usdPrice!.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '')}',
+                      key: Key('usd-price-${product.id}'),
+                      style:
+                          const TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                  _statusLine(product),
+                ],
+              ),
+              onTap: () => _openEdit(product),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: context.tr('تعديل'),
+                    icon: const Icon(Icons.edit_outlined,
+                        color: AppColors.emerald),
+                    onPressed: () => _openEdit(product),
+                  ),
+                  IconButton(
+                    tooltip: context.tr('حذف'),
+                    icon: const Icon(Icons.delete_outline,
+                        color: AppColors.danger),
+                    onPressed: () => _delete(product),
+                  ),
+                ],
               ),
             ),
-            title: AppText(product.name,
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppText(
-                    '${product.formattedPrice} • مخزون: ${product.stockQuantity}'),
-                _statusLine(product),
-              ],
-            ),
-            onTap: () => _openEdit(product),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: context.tr('تعديل'),
-                  icon:
-                      const Icon(Icons.edit_outlined, color: AppColors.emerald),
-                  onPressed: () => _openEdit(product),
-                ),
-                IconButton(
-                  tooltip: context.tr('حذف'),
-                  icon:
-                      const Icon(Icons.delete_outline, color: AppColors.danger),
-                  onPressed: () => _delete(product),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+          );
+        },
       ),
     );
   }
@@ -214,7 +221,8 @@ class _SellerProductsScreenState extends State<SellerProductsScreen> {
     return AppText(text,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600));
+        style:
+            TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600));
   }
 
   Future<void> _openEdit(Product product) async {

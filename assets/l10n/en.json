@@ -2305,5 +2305,11 @@
   "• إذا في غلط بأي سطر، ما منضيف ولا منتج، ومنقلّك رقم السطر لتصلّحه.": "• If any row has a mistake, no product is added, and we tell you the row number so you can fix it.",
   "• الصور بتنضاف بعدين لكل منتج من «تعديل».": "• Photos are added afterwards for each product from \"Edit\".",
   "ما أضفنا ولا منتج، لأن في أخطاء بالملف. صلّحها وارفع الملف مرة تانية:": "No products were added because the file has mistakes. Fix them and upload the file again:",
-  "تعذّر رفع الملف، حاول مرة أخرى.": "Couldn't upload the file, please try again."
+  "تعذّر رفع الملف، حاول مرة أخرى.": "Couldn't upload the file, please try again.",
+  "سعر الدولار": "Dollar rate",
+  "1 دولار =": "1 USD =",
+  "البائع يقدر يكتب سعر منتجه بالدولار، والزبون يشوفه بالليرة حسب هالسعر. لما تغيّره، تتحدّث أسعار كل المنتجات المسعّرة بالدولار فوراً. اتركه فاضي إذا ما بدك تسعير بالدولار.": "Sellers can price products in dollars, and customers see the price in Syrian pounds at this rate. When you change it, all dollar-priced products update at once. Leave it empty if you don't want dollar pricing.",
+  "السعر ($)": "Price ($)",
+  "1 دولار = :rate ل.س، والسعر بيتحدّث لحاله لما يتغيّر.": "1 USD = :rate SYP. The price updates by itself when the rate changes.",
+  "الزبون بيشوفه: :amount ل.س": "Customers see: :amount SYP"
 }

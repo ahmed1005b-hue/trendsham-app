@@ -101,6 +101,10 @@ class Product {
   final String? sku;
   final double price;
   final double? compareAtPrice;
+
+  /// السعر بالدولار كما كتبه البائع (null = مسعّر بالليرة)
+  final double? usdPrice;
+  final double? usdCompareAtPrice;
   final int? discountPercentage;
   final double? effectivePrice;
   final String? formattedEffectivePrice;
@@ -149,6 +153,8 @@ class Product {
     this.sku,
     required this.price,
     this.compareAtPrice,
+    this.usdPrice,
+    this.usdCompareAtPrice,
     this.discountPercentage,
     this.effectivePrice,
     this.formattedEffectivePrice,
@@ -289,6 +295,8 @@ class Product {
       sku: sku ?? this.sku,
       price: price ?? this.price,
       compareAtPrice: compareAtPrice ?? this.compareAtPrice,
+      usdPrice: usdPrice,
+      usdCompareAtPrice: usdCompareAtPrice,
       discountPercentage: discountPercentage ?? this.discountPercentage,
       effectivePrice: effectivePrice ?? this.effectivePrice,
       formattedEffectivePrice:
@@ -373,6 +381,8 @@ class Product {
       sku: json['sku']?.toString(),
       price: price,
       compareAtPrice: compareAtPrice,
+      usdPrice: parseNullableDouble(json['usd_price']),
+      usdCompareAtPrice: parseNullableDouble(json['usd_compare_at_price']),
       discountPercentage: discount,
       effectivePrice: effectivePrice,
       formattedEffectivePrice: json['formatted_effective_price']?.toString(),

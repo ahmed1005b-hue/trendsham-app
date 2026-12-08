@@ -190,6 +190,13 @@ class SellerService {
     }
   }
 
+  /// سعر الدولار بالليرة الذي وضعه المدير؛ null = التسعير بالدولار غير متاح.
+  Future<int?> usdRate() async {
+    final response = await _api.get('/seller/products/usd-rate');
+    final rate = response is Map ? response['usd_rate'] : null;
+    return rate is num && rate > 0 ? rate.toInt() : null;
+  }
+
   Future<List<Category>> categories() async {
     final data = await _api.get('/categories', withAuth: false);
     return (data['data'] as List).map((c) => Category.fromJson(c)).toList();

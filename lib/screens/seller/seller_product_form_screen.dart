@@ -15,6 +15,7 @@ import '../../services/api_exception.dart';
 import '../../models/product_options.dart';
 import '../../widgets/app_state_message.dart';
 import '../../utils/image_picker_helper.dart';
+import '../../utils/money.dart';
 import 'photo_studio_screen.dart';
 import 'product_options_controller.dart';
 import 'product_options_editor.dart';
@@ -131,6 +132,36 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
 
   bool _isLoadingInitial = true;
   bool _isSaving = false;
+
+  /// سعر الدولار بالليرة من المدير؛ null = التسعير بالدولار غير متاح
+  int? _usdRate;
+
+  /// البائع يكتب السعر بالدولار، والزبون يراه بالليرة
+  bool _usd = false;
+
+  static String _plainNumber(double value) =>
+      value.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '');
+
+  /// السعر بالليرة كما يراه الزبون (نفس تقريب الخادم: لأقرب 100 ل.س)
+  double? get _sypPreview {
+    final usd = double.tryParse(_priceController.text.trim());
+    final rate = _usdRate;
+    if (usd == null || rate == null) return null;
+    final lira = usd * rate;
+    final step = lira >= 1000 ? 100 : 1;
+    final rounded = (lira / step).round() * step;
+    return rounded < 1 ? 1 : rounded.toDouble();
+  }
+
+  Future<void> _loadUsdRate() async {
+    try {
+      final rate = await _sellerService.usdRate();
+      if (mounted) setState(() => _usdRate = rate);
+    } catch (_) {
+      // بلا سعر دولار: يبقى السعر بالليرة فقط
+    }
+  }
+
   String? _error;
 
   List<String> _describeColors() {
@@ -187,12 +218,24 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
     _nameController = TextEditingController(text: p?.name ?? '');
     _descriptionController = TextEditingController(text: p?.description ?? '');
     _skuController = TextEditingController(text: p?.sku ?? '');
+    _usd = p?.usdPrice != null;
     _priceController = TextEditingController(
-        text: p != null ? p.price.toStringAsFixed(2) : '');
+        text: p == null
+            ? ''
+            : _usd
+                ? _plainNumber(p.usdPrice!)
+                : p.price.toStringAsFixed(2));
     _compareAtPriceController = TextEditingController(
-        text: p?.compareAtPrice != null
-            ? p!.compareAtPrice!.toStringAsFixed(2)
-            : '');
+        text: _usd
+            ? (p!.usdCompareAtPrice != null
+                ? _plainNumber(p.usdCompareAtPrice!)
+                : '')
+            : p?.compareAtPrice != null
+                ? p!.compareAtPrice!.toStringAsFixed(2)
+                : '');
+    _priceController.addListener(() {
+      if (_usd && mounted) setState(() {});
+    });
     _stockController = TextEditingController(
         text: p != null ? p.stockQuantity.toString() : '0');
     _lowStockController = TextEditingController(text: '5');
@@ -206,6 +249,7 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
     _existingImages = p?.images ?? [];
 
     _loadInitialData();
+    _loadUsdRate();
   }
 
   /// هل للمنتج المحفوظ (المجلوب كاملاً) خيارات ألوان/مقاسات.
@@ -243,6 +287,13 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
               .replaceAll(RegExp(r'\.?0+$'), '');
         }
         _existingImages = full.images;
+        if (full.usdPrice != null) {
+          _usd = true;
+          _priceController.text = _plainNumber(full.usdPrice!);
+          _compareAtPriceController.text = full.usdCompareAtPrice != null
+              ? _plainNumber(full.usdCompareAtPrice!)
+              : '';
+        }
         _selectedCategoryId = full.category?.id;
         _hadVariants = full.variants.isNotEmpty;
         _stockSnapshot = jsonEncode({
@@ -506,6 +557,7 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
           : _skuController.text.trim(),
       'category_id': _selectedCategoryId.toString(),
       'price': _priceController.text.trim(),
+      'price_currency': _usd ? 'USD' : 'SYP',
       if (_compareAtPriceController.text.trim().isNotEmpty)
         'compare_at_price': _compareAtPriceController.text.trim(),
       'stock_quantity': _stockController.text.trim(),
@@ -865,11 +917,15 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
                         children: [
                           Expanded(
                             child: TextFormField(
+                              key: const Key('product-price'),
                               controller: _priceController,
-                              keyboardType: TextInputType.number,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
                               decoration: InputDecoration(
                                   labelText: AppLocalizations.of(context)
-                                      .translate('السعر (ل.س)')),
+                                      .translate(
+                                          _usd ? 'السعر (\$)' : 'السعر (ل.س)')),
                               validator: (v) => (v == null || v.isEmpty)
                                   ? AppLocalizations.of(context)
                                       .translate('مطلوب')
@@ -888,6 +944,43 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
                           ),
                         ],
                       ),
+                      if (_usdRate != null || _usd) ...[
+                        const SizedBox(height: 8),
+                        SegmentedButton<bool>(
+                          key: const Key('price-currency'),
+                          showSelectedIcon: false,
+                          segments: [
+                            const ButtonSegment(
+                                value: false, label: AppText('ل.س')),
+                            ButtonSegment(
+                                value: true,
+                                label: const Text('\$'),
+                                enabled: _usdRate != null),
+                          ],
+                          selected: {_usd},
+                          onSelectionChanged: (selected) =>
+                              setState(() => _usd = selected.first),
+                        ),
+                        if (_usd && _usdRate != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            context.tr('الزبون بيشوفه: :amount ل.س').replaceAll(
+                                ':amount',
+                                _sypPreview == null
+                                    ? '—'
+                                    : formatSyp(_sypPreview)),
+                            key: const Key('usd-preview'),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          Text(
+                            context
+                                .tr('1 دولار = :rate ل.س، والسعر بيتحدّث لحاله لما يتغيّر.')
+                                .replaceAll(':rate', formatSyp(_usdRate)),
+                            style: const TextStyle(
+                                fontSize: 12, color: AppColors.muted),
+                          ),
+                        ],
+                      ],
                       const SizedBox(height: 12),
                       Row(
                         children: [

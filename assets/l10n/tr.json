@@ -2305,5 +2305,11 @@
   "• إذا في غلط بأي سطر، ما منضيف ولا منتج، ومنقلّك رقم السطر لتصلّحه.": "• Herhangi bir satırda hata varsa hiçbir ürün eklenmez ve düzeltmeniz için satır numarasını söyleriz.",
   "• الصور بتنضاف بعدين لكل منتج من «تعديل».": "• Fotoğraflar daha sonra her ürün için \"Düzenle\"den eklenir.",
   "ما أضفنا ولا منتج، لأن في أخطاء بالملف. صلّحها وارفع الملف مرة تانية:": "Dosyada hatalar olduğu için hiçbir ürün eklenmedi. Düzeltip dosyayı yeniden yükleyin:",
-  "تعذّر رفع الملف، حاول مرة أخرى.": "Dosya yüklenemedi, lütfen tekrar deneyin."
+  "تعذّر رفع الملف، حاول مرة أخرى.": "Dosya yüklenemedi, lütfen tekrar deneyin.",
+  "سعر الدولار": "Dolar kuru",
+  "1 دولار =": "1 USD =",
+  "البائع يقدر يكتب سعر منتجه بالدولار، والزبون يشوفه بالليرة حسب هالسعر. لما تغيّره، تتحدّث أسعار كل المنتجات المسعّرة بالدولار فوراً. اتركه فاضي إذا ما بدك تسعير بالدولار.": "Satıcılar ürün fiyatını dolarla yazabilir; müşteri bu kura göre Suriye lirası görür. Kuru değiştirince dolarla fiyatlanan tüm ürünler hemen güncellenir. Dolarla fiyatlandırma istemiyorsanız boş bırakın.",
+  "السعر ($)": "Fiyat ($)",
+  "1 دولار = :rate ل.س، والسعر بيتحدّث لحاله لما يتغيّر.": "1 USD = :rate SYP. Kur değişince fiyat kendiliğinden güncellenir.",
+  "الزبون بيشوفه: :amount ل.س": "Müşteri görür: :amount SYP"
 }

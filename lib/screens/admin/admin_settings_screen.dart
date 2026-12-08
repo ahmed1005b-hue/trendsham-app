@@ -12,7 +12,8 @@ class _Field {
       this.suffix,
       this.money = false,
       this.integer = true,
-      this.text = false});
+      this.text = false,
+      this.optional = false});
 
   final String key;
   final String label;
@@ -25,6 +26,9 @@ class _Field {
 
   /// نص (رابط أو رقم واتساب)، والفارغ يُرسل null فيُخفي أيقونته
   final bool text;
+
+  /// رقم يجوز تركه فارغاً (يُرسل null)، مثل سعر الدولار
+  final bool optional;
 }
 
 /// قسم من الإعدادات (نفس أقسام صفحة الإعدادات في الموقع).
@@ -69,6 +73,14 @@ const _sections = [
         hint:
             'طرود سلّمها المتجر بنجاح عبر شركة الشحن، وللمتاجر الموثّقة فقط. اكتب 0 للسماح فوراً.'),
   ]),
+  _Section(
+    'سعر الدولار',
+    [
+      _Field('usd_rate', '1 دولار =', suffix: 'ل.س', optional: true),
+    ],
+    intro:
+        'البائع يقدر يكتب سعر منتجه بالدولار، والزبون يشوفه بالليرة حسب هالسعر. لما تغيّره، تتحدّث أسعار كل المنتجات المسعّرة بالدولار فوراً. اتركه فاضي إذا ما بدك تسعير بالدولار.',
+  ),
   _Section(
     'مهل المرتجعات',
     [
@@ -191,7 +203,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     for (final section in _sections) {
       for (final f in section.fields.where((f) => _known.contains(f.key))) {
         final text = _controllers[f.key]!.text.trim();
-        if (f.text) {
+        if (f.text || (f.optional && text.isEmpty)) {
           values[f.key] = text.isEmpty ? null : text;
           continue;
         }

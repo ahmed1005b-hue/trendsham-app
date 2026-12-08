@@ -36,6 +36,9 @@ class _FakeSellerService extends SellerService {
       ];
 
   @override
+  Future<int?> usdRate() async => null;
+
+  @override
   Future<ProductOptionsCatalog> productOptions() async {
     if (failOptions) {
       throw Exception('offline');
