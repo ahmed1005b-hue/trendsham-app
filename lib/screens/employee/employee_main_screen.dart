@@ -5,7 +5,10 @@ import '../../l10n/app_localizations.dart';
 import '../../config/theme.dart';
 import '../admin/admin_orders_screen.dart';
 import '../admin/admin_products_screen.dart';
+import '../admin/admin_main_screen.dart';
 import '../admin/admin_support_screen.dart';
+import '../admin/admin_two_factor_screen.dart';
+import '../../widgets/app_state_message.dart';
 import '../../services/admin_operations_service.dart';
 import 'employee_home_tab.dart';
 import '../profile/profile_screen.dart';
@@ -32,6 +35,26 @@ class _EmployeeTab {
 class _EmployeeMainScreenState extends State<EmployeeMainScreen> {
   int _index = 0;
 
+  /// null = نتحقق الآن. اللوحة مقفلة حتى يُعدّ التحقق بخطوتين (مثل المدير والموقع)
+  bool? _needsSetup;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSetup();
+  }
+
+  Future<void> _checkSetup() async {
+    bool needs;
+    try {
+      needs = await AdminMainScreen.needsTwoFactorSetup();
+    } catch (_) {
+      // تعذّر الفحص: نعرض اللوحة، وكل شاشة تعرض رسالة الخادم إن رفض
+      needs = false;
+    }
+    if (mounted) setState(() => _needsSetup = needs);
+  }
+
   // الرئيسية (شغل اليوم)، ثم أقسام الموظف التي سمح بها المدير، ثم حسابي.
   // محادثات العملاء والمرتجعات تُفتح من بطاقات الرئيسية.
   static final _allTabs = [
@@ -57,6 +80,13 @@ class _EmployeeMainScreenState extends State<EmployeeMainScreen> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
+    if (_needsSetup == null) {
+      return const Scaffold(body: LoadingIndicator());
+    }
+    if (_needsSetup!) {
+      return AdminTwoFactorScreen(
+          onEnabled: () => setState(() => _needsSetup = false));
+    }
     final tabs = _allTabs
         .where(
             (t) => t.section == null || (user?.canWorkOn(t.section!) ?? false))

@@ -134,6 +134,17 @@ class _EmployeeHomeTabState extends State<EmployeeHomeTab> {
             style: TextStyle(color: AppColors.muted)),
         const SizedBox(height: 12),
         StaffToolsCard(service: widget.staffService, employeeMode: true),
+        // بلا أقسام: الخادم لا يرسل أي رقم (موظف جديد لم يختر له المدير أقسامه بعد)
+        if (counts.isEmpty)
+          const Card(
+            key: ValueKey('no-sections'),
+            color: AppColors.goldSoft,
+            child: Padding(
+              padding: EdgeInsets.all(12),
+              child: AppText(
+                  'المدير لسا ما حدّدلك أقسام شغلك. احكي معه ليختارها من صفحة الفريق.'),
+            ),
+          ),
         // الخادم يرسل أرقام أقسام الموظف فقط
         for (final tile in tiles.where((t) => counts.containsKey(t.key)))
           _buildTile(tile, counts[tile.key]!),
